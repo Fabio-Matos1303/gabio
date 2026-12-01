@@ -58,7 +58,6 @@ O usuário especificou lápis e lixeira para substituir os textos Renomear e Arq
 
 Em 2026-12-01 o usuário encerrou a suspensão ao solicitar explicitamente subir esta rodada para produção. Fetch confirmou main remota em 81b087b, incluindo entregas posteriores de Tarefas e scrollbars. Integrar essa versão antes da publicação, preservando as alterações remotas. A versão preparada desta rodada será finance-ui-2026.12.01.3. Commit, checks e disponibilidade finais serão registrados após deploy.
 
-
 ## Publicação verificada — finance-ui-2026.12.01.3
 
 Rodada autorizada pelo usuário e publicada em 2026-12-01. A [PR 7](https://github.com/Fabio-Matos1303/gabio/pull/7) reuniu os refinamentos no commit 97934b8b8e0f5ea0c10eeeebf7e3d18b0d37b45e. Main remota 81b087be25d73d7bf11d66fe7d3ea9c023158b42 foi integrada antes do release, preservando entregas de Tarefas, checklist e scrollbars. A árvore original foi preservada.
