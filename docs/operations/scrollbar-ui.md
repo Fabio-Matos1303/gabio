@@ -1,6 +1,6 @@
 # Scrollbar da interface
 
-Status: publicação autorizada; validação da release em andamento.
+Status: publicada e verificada em produção em 2026-12-01.
 
 A scrollbar compartilhada usa verde sálvia `#748477` sobre o fundo creme do
 design system. Aplica-se à página e aos containers com rolagem em dispositivos
@@ -18,7 +18,7 @@ a main já continha novas entregas de finanças. A mudança foi reaplicada sobre
 Somente o CSS, seu import, a versão e este registro compõem a entrega.
 As alterações anteriores do workspace original foram preservadas.
 
-Versão prevista: `styled-scrollbar-2026.12.01.1`.
+Versão publicada: `styled-scrollbar-2026.12.01.1`.
 Escopo preservado: `household-personal-finance`.
 
 ## Validação e limites
@@ -59,7 +59,33 @@ Essa entrega foi preservada por fast-forward. Os 70 testes dos dois arquivos
 afetados passaram; build e roteiro de navegador passaram novamente nos quatro
 viewports. Revisão independente final: sem achados ou alterações alheias.
 
-Verificação pública será registrada após publicação.
+## Produção verificada
+
+Implementação enviada na branch da entrega: `8d81c96281dc8fd32b311da2ab1c26acf363c5b4`.
+Commit integrado e publicado: `55725a52eee61863cd1cb7d13bb8dbc5454f53c3`.
+O avanço final da main preservou o registro de observações inline descrito abaixo.
+
+URL: https://gabio.fabiosmo123.workers.dev.
+Verificação pública em 2026-12-01 às 16:34 no horário de Brasília (19:34 UTC):
+`/version.json` confirmou `styled-scrollbar-2026.12.01.1` e escopo
+`household-personal-finance`.
+
+HTTP 200 confirmado em `/`, `/version.json`, `/manifest.webmanifest`, `/sw.js`,
+`/registerSW.js`, `/assets/index-D2M9SORt.js` e `/assets/index-BAyvjC0p.css`.
+O CSS servido contém `scrollbar-color`, a cor sálvia `#748477` e as regras de
+alto contraste. Evidência local: `test-results/scrollbar/production.json`.
+
+Checks remotos aprovados no commit publicado: Workers Builds: gabio,
+Supabase Preview, application e database-security.
+[CI da publicação](https://github.com/Fabio-Matos1303/gabio/actions/runs/46727288948).
+Não houve autenticação nem uso de dados pessoais em produção.
+
+Este registro final é enviado em commit posterior à publicação, na branch da
+entrega e na main. As alterações do workspace original continuam preservadas.
+
+Durante o registro, a main recebeu `81645d81e19e5789cc6e30256f88b6e58f6a96ac`
+(ícones de checklist). O commit documental parte desse avanço e preserva seus
+arquivos e sua versão. A scrollbar permanece herdada do commit publicado acima.
 
 Antes da integração, a main recebeu apenas o registro final de observações inline
 (`b2fb3be639b9f1c53807f001f05fe3bb252885dc`). Esse avanço documental foi
