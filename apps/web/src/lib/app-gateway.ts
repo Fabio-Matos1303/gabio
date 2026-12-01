@@ -1,4 +1,31 @@
 import type {
+  HouseholdFinanceQuery,
+  HouseholdFinanceOverview,
+  SplitPreference,
+  SplitPreferenceCommand,
+  SplitPreferenceProposal,
+  SplitPreferenceReceipt,
+  SharedFinanceBackup,
+  FinanceAmendmentCommand,
+  FinanceAmendmentProposal,
+  FinanceAmendmentReceipt,
+  FinanceCashLink,
+  FinanceCashOverview,
+  FinanceCashQuery,
+} from "@gabio/contracts";
+import type {
+  PersonalFinanceQuery,
+  PersonalFinanceOverview,
+} from "@gabio/contracts";
+import type {
+  SharingCommand,
+  SharingConfirmation,
+  SharingOverview,
+  SharingProposal,
+  SharingQuery,
+  SharingReceipt,
+} from "@gabio/contracts";
+import type {
   TagRecord,
   TagMutation,
   GoogleReading,
@@ -132,6 +159,17 @@ export type AuthState = {
 };
 
 export interface AppGateway {
+  readFinanceHousehold?(
+    query: HouseholdFinanceQuery,
+  ): Promise<HouseholdFinanceOverview>;
+  readOwnSplitPreference?(): Promise<SplitPreference>;
+  prepareSplitPreference?(
+    command: SplitPreferenceCommand,
+  ): Promise<SplitPreferenceProposal>;
+  confirmSplitPreference?(
+    confirmation: SharingConfirmation,
+  ): Promise<SplitPreferenceReceipt>;
+  exportSharedFinance?(): Promise<SharedFinanceBackup>;
   readonly isConfigured: boolean;
   getSession(): Promise<SessionUser | null>;
   onAuthStateChange(listener: (state: AuthState) => void): () => void;
@@ -178,6 +216,22 @@ export interface AppGateway {
   listCalendarEvents(): Promise<CalendarEvent[]>;
   executeTaskCommand(command: TaskGatewayCommand): Promise<TaskCommandReceipt>;
   loadFinance(): Promise<FinanceSnapshot>;
+  readFinanceCash?(query: FinanceCashQuery): Promise<FinanceCashOverview>;
+  readFinanceCashLink?(eventId: string): Promise<FinanceCashLink>;
+  prepareFinanceAmendment?(
+    command: FinanceAmendmentCommand,
+  ): Promise<FinanceAmendmentProposal>;
+  confirmFinanceAmendment?(
+    confirmation: SharingConfirmation,
+  ): Promise<FinanceAmendmentReceipt>;
+  readPersonalFinance?(
+    query: PersonalFinanceQuery,
+  ): Promise<PersonalFinanceOverview>;
+  readFinanceSharing?(query: SharingQuery): Promise<SharingOverview>;
+  prepareFinanceSharing?(command: SharingCommand): Promise<SharingProposal>;
+  confirmFinanceSharing?(
+    confirmation: SharingConfirmation,
+  ): Promise<SharingReceipt>;
   prepareFinanceCommand(
     command: FinanceGatewayCommand,
   ): Promise<FinanceCommandProposal>;

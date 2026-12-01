@@ -1,4 +1,8 @@
 const paths = {
+  arrow: "M5 12h14m-5-5 5 5-5 5",
+  download: "M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5",
+  home: "m3 10 9-7 9 7v11h-6v-7H9v7H3z",
+  close: "M6 6l12 12M6 18 18 6",
   pencil: "m16 3 5 5-12 12-6 1 1-6ZM14 5l5 5",
   trash: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
   up: "m6 10 6-6 6 6M12 4v16",

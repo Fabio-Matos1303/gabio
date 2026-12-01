@@ -251,3 +251,5 @@ export function signedAmountMinor(
     throw new RangeError("amountMinor must be a positive safe integer");
   return direction === "income" ? amountMinor : -amountMinor;
 }
+
+export * from "./finance-sharing.js";

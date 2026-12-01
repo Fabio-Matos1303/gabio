@@ -8,7 +8,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "build": "pnpm -r --if-present build",
+    "build": "node scripts/build-release.mjs",
     "dev": "pnpm --filter @gabio/web dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -18,7 +18,7 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:calendar && pnpm build",
     "verify:all": "pnpm verify && pnpm test:db",
-    "build:production": "pnpm --filter @gabio/web build",
+    "build:production": "node scripts/build-release.mjs --web",
     "test:calendar": "node --experimental-transform-types --test supabase/functions/_shared/google-calendar.test.ts supabase/functions/_shared/google-reading.test.ts supabase/functions/_shared/google-tasks-provider.test.ts"
   },
   "devDependencies": {
