@@ -205,7 +205,12 @@
 .finance-editor .task-dialog-heading h2 {
   font-size: 20px;
 }
+.finance-workspace .task-dialog-actions {
+  background: transparent;
+}
 .finance-editor .task-dialog-actions {
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  border-top: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;

@@ -39,3 +39,13 @@ Chrome em contexto anônimo novo abriu `/#financas`, exibiu “Entrar no Gabio�
 O CI pós-merge aprovou a aplicação e o Cloudflare. Sua primeira tentativa de `database-security` falhou antes dos testes ao iniciar o ambiente Docker (`54322` ocupada). A repetição concluiu `supabase start` e `supabase test db` com sucesso. `application` e `database-security` estão aprovados no [CI pós-merge](https://github.com/Fabio-Matos1303/gabio/actions/runs/46638152292).
 
 Este registro final é enviado em commit posterior ao deploy, conforme o fluxo de entrega do projeto.
+
+## Correção do rodapé dos modais — versão 2
+
+Em 2026-12-01, o usuário apontou a faixa branca atrás das ações dos modais financeiros. A classe compartilhada de ações aplicava fundo opaco e padding de rodapé dentro de um formulário que já possui padding. A correção torna transparente o fundo das ações dentro do workspace financeiro e remove a borda e o padding duplicados dos editores, preservando o espaço da área segura inferior. Não altera os estilos de Tarefas, campos, callbacks, propostas ou confirmações.
+
+Versão preparada: `finance-ui-2026.12.01.2`. Branch `codex/finance-modal-footer`, a partir da main remota `a202f0b94a2ff0c731e31b1b8000446cf67044b7`, confirmada após fetch.
+
+Validações: build PWA e Prettier aprovados; QA sintética completa novamente aprovada nos quatro viewports; inspeção visual do modal Nova categoria em 360 × 800, 768 × 1024, 1366 × 768 e 1920 × 1080. O navegador confirmou fundo transparente, borda superior zero e padding superior zero na área das ações. Axe, foco/Escape, ampliação a 200% e transparência reduzida passaram na execução da QA. A revisão independente do diff não encontrou bloqueadores de segurança. Não foram criados testes unitários para esta correção de CSS; os checks remotos executarão a suíte existente. Sem aparelho físico, leitor de tela real ou autenticação de usuário real em produção.
+
+Publicação e verificação pública desta correção pendentes nesta etapa do registro.
