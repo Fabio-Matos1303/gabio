@@ -266,16 +266,6 @@ const { URL } = require("node:url");
       await page
         .getByLabel("Minha participação (%)", { exact: true })
         .fill("60,01");
-      await page
-        .getByRole("button", { name: "Revisar divisão padrão" })
-        .click();
-      await page
-        .getByRole("heading", { name: "Revise a divisão padrão" })
-        .waitFor();
-      assert.equal(
-        await page.evaluate(() => document.activeElement?.id),
-        "split-preference-title",
-      );
       const splitAccessibility = await page.evaluate(() =>
         window.axe.run(document, {
           runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] },
@@ -287,12 +277,10 @@ const { URL } = require("node:url");
         `${width}: default split accessibility`,
       );
       await page.screenshot({
-        path: `test-results/finance-sharing/${width}-split-review.png`,
+        path: `test-results/finance-sharing/${width}-split-form.png`,
         fullPage: true,
       });
-      await page
-        .getByRole("button", { name: "Confirmar divisão padrão" })
-        .click();
+      await page.getByRole("button", { name: "Salvar divisão padrão" }).click();
       await page
         .getByText("Divisão padrão salva para suas próximas compras.")
         .waitFor();
@@ -323,11 +311,6 @@ const { URL } = require("node:url");
         .selectOption("percentage");
       await page.getByLabel("Pessoa A (%)", { exact: true }).fill("60");
       await page.getByLabel("Pessoa B (%)", { exact: true }).fill("40");
-      await page.getByRole("button", { name: "Revisar operação" }).click();
-      await page
-        .getByRole("heading", { name: "Revise antes de confirmar" })
-        .waitFor();
-      await page.getByText("Categoria: Mercado").waitFor();
       accessibility = await page.evaluate(() =>
         window.axe.run(document, {
           runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] },
@@ -347,7 +330,7 @@ const { URL } = require("node:url");
         path: `test-results/finance-sharing/${width}-review.png`,
         fullPage: true,
       });
-      // Native dialog must retain keyboard focus and Escape must return control.
+      // Native dialog retains focus; a single Save concludes the form.
       await page.keyboard.press("Tab");
       assert(
         await page.evaluate(() =>
@@ -357,14 +340,13 @@ const { URL } = require("node:url");
         ),
         `${width}: focus outside dialog`,
       );
-      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Salvar", exact: true }).click();
+      await page.getByText("Operação registrada.").waitFor();
       await page
         .getByRole("button", { name: "Registrar meu pagamento" })
         .click();
       await page.getByLabel("Valor (R$)", { exact: true }).fill("60,00");
-      await page.getByRole("button", { name: "Revisar operação" }).click();
-      await page.getByText("Destinatário: Pessoa B").waitFor();
-      await page.getByRole("button", { name: "Confirmar operação" }).click();
+      await page.getByRole("button", { name: "Salvar", exact: true }).click();
       await page.getByText("Operação registrada.").waitFor();
       await page
         .getByRole("button", { name: "Meu financeiro", exact: true })
@@ -485,9 +467,7 @@ const { URL } = require("node:url");
       await page
         .getByRole("combobox", { name: "Conta privada", exact: true })
         .selectOption({ label: "Minha conta pessoal" });
-      await page.getByRole("button", { name: "Revisar operação" }).click();
-      await page.getByText("Privada, acessível somente por você").waitFor();
-      await page.getByText("R$ 17,50", { exact: true }).waitFor();
+
       accessibility = await page.evaluate(() =>
         window.axe.run(document, {
           runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] },
@@ -499,10 +479,10 @@ const { URL } = require("node:url");
         `${width}: personal review accessibility`,
       );
       await page.screenshot({
-        path: `test-results/finance-sharing/${width}-personal-review.png`,
+        path: `test-results/finance-sharing/${width}-personal-form.png`,
         fullPage: true,
       });
-      await page.getByRole("button", { name: "Confirmar operação" }).click();
+      await page.getByRole("button", { name: "Salvar", exact: true }).click();
       await page.getByText("Operação pessoal registrada.").waitFor();
       await page.getByRole("link", { name: "Início" }).click();
       await page.getByRole("heading", { name: "Meu financeiro" }).waitFor();
@@ -572,15 +552,12 @@ const { URL } = require("node:url");
       await page
         .getByRole("combobox", { name: "Minha conta privada", exact: true })
         .selectOption({ label: "Minha conta pessoal" });
-      await page.getByRole("button", { name: "Revisar vínculo" }).click();
       await page
-        .getByRole("heading", { name: "Revise antes de confirmar" })
+        .getByRole("button", { name: "Salvar conta do pagamento", exact: true })
+        .click();
+      await page
+        .getByText("Operação registrada. O histórico foi preservado.")
         .waitFor();
-      await page.screenshot({
-        path: `test-results/finance-sharing/${width}-cash-link-review.png`,
-        fullPage: true,
-      });
-      await page.getByRole("button", { name: "Confirmar operação" }).click();
       await page
         .getByRole("button", { name: "Meu financeiro", exact: true })
         .click();
@@ -617,10 +594,10 @@ const { URL } = require("node:url");
         overview: "passed",
         workspaceNavigation:
           "visible; account/category and three planning modals passed",
-        review: "passed",
+        singleSave: "passed",
         settlement: "passed",
         personal: "passed",
-        personalReview: "passed",
+        personalSingleSave: "passed",
         personalExport: "passed",
         enlargedText: "200% root font passed",
         reducedTransparency: "opaque fallback passed",

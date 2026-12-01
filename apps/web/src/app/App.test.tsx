@@ -1002,7 +1002,7 @@ describe("App", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("prepares and confirms a financial transaction", async () => {
+  it("saves a financial transaction with one submission", async () => {
     const gateway = gatewayWith();
     gateway.loadFinance = vi.fn().mockResolvedValue({
       accounts: [
@@ -1053,7 +1053,7 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText("Data"), {
       target: { value: "2026-09-24" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Revisar operação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() =>
       expect(gateway.prepareFinanceCommand).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1062,9 +1062,9 @@ describe("App", () => {
         }),
       ),
     );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Confirmar operação" }),
-    );
+    expect(
+      screen.queryByRole("button", { name: "Confirmar operação" }),
+    ).not.toBeInTheDocument();
     await waitFor(() =>
       expect(gateway.confirmFinanceCommand).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1135,7 +1135,9 @@ describe("App", () => {
     ).not.toBeInTheDocument();
     const account = screen.getByText("Conta de teste").closest("article");
     expect(account).not.toBeNull();
-    fireEvent.click(within(account!).getByRole("button", { name: "Arquivar" }));
+    fireEvent.click(
+      within(account!).getByRole("button", { name: /^Arquivar conta / }),
+    );
 
     await waitFor(() =>
       expect(gateway.prepareFinanceCommand).toHaveBeenCalledWith(

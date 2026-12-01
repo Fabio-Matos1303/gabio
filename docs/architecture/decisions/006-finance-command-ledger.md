@@ -39,3 +39,7 @@ Restauração operacional ocorre apenas em banco local ou ambiente isolado, com 
 - Dados financeiros privados não são enviados a provedores externos de IA.
 - A complexidade adicional de proposta e recibo é aceita para garantir intenção, idempotência e auditabilidade.
 - O PostgreSQL permanece como única fonte de verdade.
+
+## Complemento de experiência do usuário
+
+O [ADR-026](026-direct-form-save.md), aprovado pelo usuário em 2026-12-01, dispensa a tela intermediária de revisão nas criações e edições simples feitas manualmente. Salvar expressa a intenção; preparar/confirmar continuam como protocolo interno autenticado, idempotente e auditável. As exigências de revisão para destrutivos, importação em lote e propostas de IA permanecem proporcionais ao risco.

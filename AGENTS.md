@@ -34,3 +34,8 @@ Interface e mensagens para o usuário devem usar português brasileiro. Código,
 - Antes da entrega de uma interface, verifique os critérios do design system e os quatro viewports das diretrizes responsivas; informe o que foi efetivamente validado.
 
 - Modais em todo o sistema seguem o padrão de Tarefas descrito em `docs/product/design-system.md`: reutilize `TaskCardDialog` e `dialog-pattern.css`, sem rodapés opacos, caixas extras de ações ou variantes visuais por módulo. Preserve as travas de confirmação financeira ao adequar controladores existentes.
+
+## Salvamento de formulários
+
+- Criações e edições simples feitas em formulário são concluídas pelo botão Salvar, sem tela intermediária de revisão ou segundo clique de confirmação. Esta regra vale para funcionalidades futuras. Preserve schemas, autorização, idempotência e auditoria; preparar/confirmar no gateway é protocolo interno, não uma etapa obrigatória da interface.
+- Resultado incerto mantém a mesma operação e oferece Verificar salvamento, sem gerar um novo comando. Confirmações adicionais são proporcionais ao risco: estorno/arquivamento e alterações destrutivas, substituição de valores históricos, importação em lote ou conteúdo proposto por IA podem exigir revisão própria. Não aplicar esse padrão de exceção a cadastros simples.

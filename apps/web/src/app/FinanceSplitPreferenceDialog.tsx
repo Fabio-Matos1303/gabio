@@ -1,3 +1,4 @@
+import { FinanceSaveState } from "./FinanceSaveState.js";
 import "../dialog-pattern.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -59,7 +60,7 @@ export function FinanceSplitPreferenceDialog({
     e.preventDefault();
     if (inFlight.current || proposal) return;
     if (!navigator.onLine) {
-      setNotice("Conecte-se à internet para revisar a divisão padrão.");
+      setNotice("Conecte-se à internet para salvar a divisão padrão.");
       return;
     }
     try {
@@ -82,11 +83,23 @@ export function FinanceSplitPreferenceDialog({
         },
       });
       inFlight.current = true;
+      onPendingChange?.(true);
       setBusy(true);
       setNotice(null);
       const result = await gateway.prepareSplitPreference!(command);
-      if (alive.current) setProposal(result);
+      if (
+        result.commandId !== command.commandId ||
+        result.review.ownBasisPoints !== command.payload.ownBasisPoints ||
+        result.review.otherUserId !== command.payload.otherUserId ||
+        result.review.splitMethod !== command.payload.splitMethod
+      )
+        throw new Error("Mismatched preference proposal");
+      if (alive.current) {
+        setProposal(result);
+        await confirm(result, true);
+      }
     } catch {
+      onPendingChange?.(false);
       if (alive.current)
         setNotice(
           "Confira o percentual entre 0 e 100. Se o padrão mudou, feche e atualize a Casa.",
@@ -96,9 +109,11 @@ export function FinanceSplitPreferenceDialog({
       if (alive.current) setBusy(false);
     }
   }
-  async function confirm() {
-    if (!proposal || inFlight.current) return;
+  async function confirm(currentProposal = proposal, lockHeld = false) {
+    if (!currentProposal || (inFlight.current && !lockHeld)) return;
     if (!navigator.onLine) {
+      setUncertain(true);
+      onPendingChange?.(true);
       setNotice("Conecte-se à internet para verificar a confirmação.");
       return;
     }
@@ -108,9 +123,9 @@ export function FinanceSplitPreferenceDialog({
     onPendingChange?.(true);
     try {
       await gateway.confirmSplitPreference!({
-        commandId: proposal.commandId,
-        proposalId: proposal.proposalId,
-        confirmationHash: proposal.commandHash,
+        commandId: currentProposal.commandId,
+        proposalId: currentProposal.proposalId,
+        confirmationHash: currentProposal.commandHash,
       });
       if (alive.current) {
         onPendingChange?.(false);
@@ -148,7 +163,7 @@ export function FinanceSplitPreferenceDialog({
     >
       <header className="section-heading">
         <h3 id="split-preference-title" tabIndex={-1}>
-          {proposal ? "Revise a divisão padrão" : "Minha divisão padrão"}
+          Minha divisão padrão
         </h3>
         <button
           type="button"
@@ -161,38 +176,15 @@ export function FinanceSplitPreferenceDialog({
       </header>
       {notice && <p role="alert">{notice}</p>}
       <p>
-        Usada somente nas próximas compras que você registrar. Cada compra
-        continua exigindo revisão. O histórico permanece como foi registrado.
+        Usada somente nas próximas compras que você registrar. O histórico
+        permanece como foi registrado.
       </p>
       {proposal ? (
-        <>
-          <p>Sua participação: {percent(proposal.review.ownBasisPoints)}%.</p>
-          <p>
-            {proposal.review.otherDisplayName}:{" "}
-            {percent(proposal.review.otherBasisPoints)}%.
-          </p>
-          <button
-            type="button"
-            className="primary-button"
-            disabled={busy}
-            onClick={() => void confirm()}
-          >
-            {busy
-              ? "Verificando…"
-              : uncertain
-                ? "Verificar confirmação"
-                : "Confirmar divisão padrão"}
-          </button>
-          {!uncertain && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setProposal(null)}
-            >
-              Voltar à edição
-            </button>
-          )}
-        </>
+        <FinanceSaveState
+          busy={busy}
+          uncertain={uncertain}
+          onRetry={() => void confirm()}
+        />
       ) : (
         <form onSubmit={(e) => void prepare(e)}>
           <label>
@@ -223,7 +215,7 @@ export function FinanceSplitPreferenceDialog({
             </label>
           )}
           <button type="submit" disabled={busy}>
-            Revisar divisão padrão
+            Salvar divisão padrão
           </button>
         </form>
       )}

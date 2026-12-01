@@ -61,6 +61,7 @@ function setup(initial = snapshot) {
     .mockImplementation(async (command: SharingCommand) => ({
       ...review,
       commandId: command.commandId,
+      review: { ...review.review, operation: command.type },
     }));
   const confirm = vi.fn().mockResolvedValue({});
   const gateway = {
@@ -86,8 +87,10 @@ async function openExpense() {
   fireEvent.change(screen.getByLabelText("Categoria"), {
     target: { value: snapshot.categories[0]!.id },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Revisar operação" }));
-  await screen.findByRole("button", { name: "Confirmar operação" });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  await waitFor(() =>
+    expect(screen.queryByLabelText("Descrição")).not.toBeInTheDocument(),
+  );
 }
 describe("finance sharing user flows", () => {
   it("retains an uncertain confirmation across route changes and verifies the same operation", async () => {
@@ -102,14 +105,13 @@ describe("finance sharing user flows", () => {
       <FinancePanel gateway={gateway} active={true} />,
     );
     await openExpense();
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar operação" }));
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     rerender(<FinancePanel gateway={gateway} active={false} />);
     expect(container.querySelector("dialog")).not.toHaveAttribute("open");
     await act(async () => reject(new Error("timeout while hidden")));
     rerender(<FinancePanel gateway={gateway} active={true} />);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Verificar confirmação" }),
+      await screen.findByRole("button", { name: "Verificar salvamento" }),
     );
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
     expect(confirm.mock.calls[0]).toEqual(confirm.mock.calls[1]);
@@ -151,7 +153,7 @@ describe("finance sharing user flows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
     await screen.findByRole("heading", { name: "Despesas da casa no mês" });
   });
-  it("reviews strict inputs and category before confirming once", async () => {
+  it("saves strict inputs and category with one submission", async () => {
     const { gateway, prepare, confirm } = setup();
     render(<FinanceSharingPanel gateway={gateway} onLegacy={vi.fn()} />);
     await openExpense();
@@ -164,24 +166,23 @@ describe("finance sharing user flows", () => {
         categoryId: snapshot.categories[0]!.id,
       },
     });
-    expect(screen.getByText("Categoria: Mercado")).toBeVisible();
-    expect(confirm).not.toHaveBeenCalled();
-    const button = screen.getByRole("button", { name: "Confirmar operação" });
-    fireEvent.click(button);
-    fireEvent.click(button);
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(
+      screen.queryByRole("button", { name: "Confirmar operação" }),
+    ).not.toBeInTheDocument();
   });
   it("retries the same confirmation after a timeout and prevents a second command", async () => {
     const { gateway, prepare, confirm } = setup();
     confirm.mockRejectedValueOnce(new Error("network timeout"));
     render(<FinanceSharingPanel gateway={gateway} onLegacy={vi.fn()} />);
     await openExpense();
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar operação" }));
     const retry = await screen.findByRole("button", {
-      name: "Verificar confirmação",
+      name: "Verificar salvamento",
     });
     expect(screen.getByRole("button", { name: "Fechar" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Voltar" }),
+    ).not.toBeInTheDocument();
     fireEvent.click(retry);
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
     expect(confirm.mock.calls[0]).toEqual(confirm.mock.calls[1]);
@@ -192,7 +193,6 @@ describe("finance sharing user flows", () => {
     confirm.mockRejectedValueOnce(new GatewayError("stale", "conflict"));
     render(<FinanceSharingPanel gateway={gateway} onLegacy={vi.fn()} />);
     await openExpense();
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar operação" }));
     await screen.findByText(
       "Os dados mudaram ou a revisão venceu. Abra a operação e revise novamente.",
     );
@@ -207,7 +207,7 @@ describe("finance sharing user flows", () => {
     fireEvent.change(screen.getByLabelText("Valor (R$)"), {
       target: { value: "60,00" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Revisar operação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(prepare).toHaveBeenCalled());
     expect(prepare.mock.calls[0]![0]).toMatchObject({
       type: "create_settlement",

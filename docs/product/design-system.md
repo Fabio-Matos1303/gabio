@@ -52,7 +52,9 @@ Usar espaçamentos de 4, 8, 12, 16, 20, 24 e 32 px. No mobile, começar com marg
 
 Usar o cabeçalho de Tarefas como referência: título à esquerda, ação primária de criação com “+” à direita na mesma linha, acima da navegação da página. Os tokens `--page-title-size` (2 rem), `--page-title-weight` (650) e `--page-title-spacing` (-0.04 em) são compartilhados; não recriar títulos mais leves por módulo. A área superior do workspace de gestão usa o mesmo recuo compacto de 16 px de Tarefas.
 
-A posição da ação de criação não muda entre resumo e lista do mesmo recurso. Cadastros com recursos distintos mantêm seu “+” à direita do título da seção correspondente (por exemplo, Contas, Categorias e Receitas). Não duplicar a mesma ação no cabeçalho e no corpo. Textos ampliados e títulos longos podem quebrar linha preservando todas as ações.
+A ação de criação acompanha o contexto do recurso. Na lista de Lançamentos financeiros, usar apenas o ícone “+” dentro do cabeçalho da seção, à direita de importar/exportar, sem repetir a ação no cabeçalho da página (ajuste solicitado em 2026-12-01). No resumo de contas, preservar o atalho existente para criar um lançamento. Cadastros com recursos distintos mantêm seu “+” à direita do título da seção correspondente (por exemplo, Contas, Categorias e Receitas). Não duplicar a mesma ação no cabeçalho e no corpo. Textos ampliados e títulos longos podem quebrar linha preservando todas as ações.
+
+Ações de linha em Contas e Categorias usam ícones de lápis (renomear) e lixeira (arquivar), conforme escolha do usuário em 2026-12-01. Manter nomes acessíveis com ação e recurso, dica textual e alvo mínimo de 44 px. A lixeira representa o arquivamento existente e não muda a ação para exclusão; sua confirmação permanece.
 
 ## Containers de seção
 
@@ -83,6 +85,18 @@ A posição da ação de criação não muda entre resumo e lista do mesmo recur
 - Definir estados de carregamento, vazio, erro, foco, seleção e desabilitado com mensagens funcionais. Preservar validações e confirmações existentes.
 - Respeitar `prefers-reduced-motion` e, onde suportado, `prefers-reduced-transparency`. Não depender de animação ou transparência para comunicar estado.
 - Permitir ampliação de texto e quebra de conteúdo sem corte de rótulos ou perda de ações.
+
+## Hierarquia em formulários
+
+Evitar uma pilha de campos idênticos ocupando sempre toda a largura. Dar destaque ao dado principal (por exemplo, valor), reservar largura ampla para descrições e agrupar propriedades relacionadas, como valor/data e conta/categoria. Controles curtos de frequência ou quantidade não precisam ocupar uma linha inteira no desktop. No mobile, manter alvos de toque e reorganizar os grupos conforme o espaço disponível, sem depender apenas de redução de fonte.
+
+Usar o mesmo conjunto de campos nos fluxos financeiros relacionados, preservando rascunho ao cadastrar uma categoria no contexto. Visibilidade herdada da conta deve ser informada como contexto, sem exigir um seletor redundante; recursos sem conta, como orçamento, mantêm escolha explícita de privacidade. Nenhuma reorganização visual altera validações, escopo de dados ou comportamento do salvamento.
+
+## Salvamento direto
+
+Criações e edições simples usam uma ação primária Salvar (ou verbo funcional equivalente). O próprio envio do formulário representa a intenção do usuário; não interpor tela de resumo técnico nem exigir outro clique para confirmar. Aplicar essa regra também em novas funcionalidades. Sucesso fecha o formulário ou retorna ao contexto anterior preservado, como criar uma categoria durante um lançamento.
+
+Validação, autorização, idempotência e auditoria permanecem obrigatórias. Durante o salvamento, serializar o envio; após resposta incerta, manter a mesma proposta/chave e oferecer Verificar salvamento. Mensagens não devem expor nomes de comandos, hashes ou UUIDs internos. Revisões adicionais são reservadas a operações destrutivas, substituições de histórico financeiro, importação em lote e conteúdo proposto por IA, conforme o risco concreto.
 
 ## Modais em todo o sistema
 

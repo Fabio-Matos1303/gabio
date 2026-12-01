@@ -1,3 +1,4 @@
+import { FinanceSaveState } from "./FinanceSaveState.js";
 import "../dialog-pattern.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -34,6 +35,7 @@ export function FinanceAmendmentDialog({
   onDone: (message: string) => void;
   onPendingChange?: ((pending: boolean) => void) | undefined;
 }) {
+  const [directSave, setDirectSave] = useState(false);
   const [link, setLink] = useState<FinanceCashLink | null>(null),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
@@ -154,13 +156,25 @@ export function FinanceAmendmentDialog({
       );
       return;
     }
+    const direct = command.type === "link_own_cash_payment";
+    setDirectSave(direct);
     inFlight.current = true;
+    if (direct) onPendingChange?.(true);
     setBusy(true);
     setNotice(null);
     try {
       const next = await gateway.prepareFinanceAmendment!(command);
-      if (alive.current) setProposal(next);
+      if (
+        next.commandId !== command.commandId ||
+        next.review.operation !== command.type
+      )
+        throw new Error("Mismatched amendment proposal");
+      if (alive.current) {
+        setProposal(next);
+        if (direct) await confirm(next, true);
+      }
     } catch {
+      if (direct) onPendingChange?.(false);
       if (alive.current)
         setNotice(
           "Não foi possível preparar a operação. Confira os dados e tente novamente.",
@@ -170,9 +184,11 @@ export function FinanceAmendmentDialog({
       if (alive.current) setBusy(false);
     }
   }
-  async function confirm() {
-    if (!proposal || inFlight.current) return;
+  async function confirm(currentProposal = proposal, lockHeld = false) {
+    if (!currentProposal || (inFlight.current && !lockHeld)) return;
     if (!navigator.onLine) {
+      setUncertain(true);
+      onPendingChange?.(true);
       setNotice("Conecte-se à internet para verificar a operação.");
       return;
     }
@@ -182,9 +198,9 @@ export function FinanceAmendmentDialog({
     onPendingChange?.(true);
     try {
       await gateway.confirmFinanceAmendment!({
-        commandId: proposal.commandId,
-        proposalId: proposal.proposalId,
-        confirmationHash: proposal.commandHash,
+        commandId: currentProposal.commandId,
+        proposalId: currentProposal.proposalId,
+        confirmationHash: currentProposal.commandHash,
       });
       if (!alive.current) return;
       onPendingChange?.(false);
@@ -233,7 +249,7 @@ export function FinanceAmendmentDialog({
     >
       <header className="section-heading">
         <h3 id="amendment-title" tabIndex={-1}>
-          {proposal ? "Revise antes de confirmar" : title}
+          {proposal && !directSave ? "Revise antes de confirmar" : title}
         </h3>
         <button
           type="button"
@@ -251,6 +267,12 @@ export function FinanceAmendmentDialog({
       )}
       {loading ? (
         <p role="status">Carregando dados da sua conta…</p>
+      ) : proposal && directSave ? (
+        <FinanceSaveState
+          busy={busy}
+          uncertain={uncertain}
+          onRetry={() => void confirm()}
+        />
       ) : proposal ? (
         <section aria-label="Revisão da operação">
           <p>{proposal.review.description}</p>
@@ -495,7 +517,7 @@ export function FinanceAmendmentDialog({
                       </select>
                     </label>
                     <button type="submit" disabled={busy}>
-                      Revisar vínculo
+                      Salvar conta do pagamento
                     </button>
                   </>
                 ) : (

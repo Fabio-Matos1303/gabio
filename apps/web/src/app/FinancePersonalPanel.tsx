@@ -1,3 +1,4 @@
+import { FinanceSaveState } from "./FinanceSaveState.js";
 import "../dialog-pattern.css";
 import {
   useCallback,
@@ -68,6 +69,7 @@ export function FinancePersonalPanel({
   const [mode, setMode] = useState<Mode>(null);
   const [cashOpen, setCashOpen] = useState(false);
   const [selected, setSelected] = useState<PersonalFinanceEntry | null>(null);
+  const [directSave, setDirectSave] = useState(false);
   const [proposal, setProposal] = useState<FinanceCommandProposal | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -128,7 +130,7 @@ export function FinancePersonalPanel({
     event.preventDefault();
     if (inFlight.current || !data || proposal) return;
     if (!navigator.onLine) {
-      setNotice("Conecte-se à internet para revisar a operação.");
+      setNotice("Conecte-se à internet para salvar.");
       return;
     }
     const form = new FormData(event.currentTarget);
@@ -185,13 +187,25 @@ export function FinancePersonalPanel({
       );
       return;
     }
+    const direct = command.type.startsWith("create_");
+    setDirectSave(direct);
     inFlight.current = true;
+    if (direct) onPendingChange?.(true);
     setBusy(true);
     setNotice(null);
     try {
       const next = await gateway.prepareFinanceCommand(command);
-      if (mounted.current) setProposal(next);
+      if (
+        next.commandId !== command.commandId ||
+        next.review.operation !== command.type
+      )
+        throw new Error("Mismatched proposal");
+      if (mounted.current) {
+        setProposal(next);
+        if (direct) await confirm(next, true);
+      }
     } catch {
+      if (direct) onPendingChange?.(false);
       if (mounted.current)
         setNotice(
           "Não foi possível preparar a operação. Confira os dados e tente novamente.",
@@ -201,9 +215,11 @@ export function FinancePersonalPanel({
       if (mounted.current) setBusy(false);
     }
   }
-  async function confirm() {
-    if (!proposal || inFlight.current) return;
+  async function confirm(currentProposal = proposal, lockHeld = false) {
+    if (!currentProposal || (inFlight.current && !lockHeld)) return;
     if (!navigator.onLine) {
+      setUncertain(true);
+      onPendingChange?.(true);
       setNotice(
         "Conecte-se à internet para confirmar ou verificar a operação.",
       );
@@ -215,9 +231,9 @@ export function FinancePersonalPanel({
     setNotice(null);
     try {
       await gateway.confirmFinanceCommand({
-        commandId: proposal.commandId,
-        proposalId: proposal.proposalId,
-        confirmationHash: proposal.commandHash,
+        commandId: currentProposal.commandId,
+        proposalId: currentProposal.proposalId,
+        confirmationHash: currentProposal.commandHash,
       });
       if (!mounted.current) return;
       onPendingChange?.(false);
@@ -555,7 +571,7 @@ export function FinancePersonalPanel({
           <>
             <header className="section-heading">
               <h3 id="personal-dialog-title">
-                {proposal
+                {proposal && !directSave
                   ? "Revise antes de confirmar"
                   : mode === "income"
                     ? "Nova receita pessoal"
@@ -579,7 +595,13 @@ export function FinancePersonalPanel({
                 {notice}
               </p>
             )}
-            {proposal ? (
+            {proposal && directSave ? (
+              <FinanceSaveState
+                busy={busy}
+                uncertain={uncertain}
+                onRetry={() => void confirm()}
+              />
+            ) : proposal ? (
               <section aria-label="Revisão da operação pessoal">
                 <p>
                   {proposal.review.description ??
@@ -822,7 +844,7 @@ export function FinancePersonalPanel({
                   className="primary-button"
                   disabled={busy}
                 >
-                  {busy ? "Preparando…" : "Revisar operação"}
+                  {busy ? "Salvando…" : "Salvar"}
                 </button>
               </form>
             )}
