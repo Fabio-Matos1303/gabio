@@ -1439,7 +1439,7 @@ function Dashboard({
                 disabled={busy}
               />
             )}
-            <p className="muted">Versão: finance-ui-2026.12.01.2</p>
+            <p className="muted">Versão: finance-ui-2026.12.01.3</p>
           </section>
         </div>
       )}

@@ -66,7 +66,10 @@ function gateway(overrides: Partial<AppGateway> = {}) {
     readFinanceHousehold: vi.fn().mockResolvedValue(snapshot),
     readOwnSplitPreference: vi.fn().mockResolvedValue(preference),
     readFinanceSharing: vi.fn().mockResolvedValue(snapshot),
-    prepareSplitPreference: vi.fn().mockResolvedValue(proposal),
+    prepareSplitPreference: vi.fn().mockImplementation(async (command) => ({
+      ...proposal,
+      commandId: command.commandId,
+    })),
     confirmSplitPreference: vi.fn().mockResolvedValue({}),
     ...overrides,
   } as unknown as AppGateway;
@@ -163,16 +166,16 @@ describe("household filters and default split", () => {
       "equal",
     );
   });
-  it("prepares a reviewed preference without changing the ledger", async () => {
+  it("saves a preference directly without changing the ledger", async () => {
     const g = gateway();
     render(<FinanceSharingPanel gateway={g} onLegacy={() => {}} />);
     fireEvent.click(
       await screen.findByRole("button", { name: "Configurar minha divisão" }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Revisar divisão padrão" }),
+      screen.getByRole("button", { name: "Salvar divisão padrão" }),
     );
-    await screen.findByRole("heading", { name: "Revise a divisão padrão" });
+    await screen.findByText("Divisão padrão salva para suas próximas compras.");
     expect(g.prepareSplitPreference).toHaveBeenCalledWith(
       expect.objectContaining({
         payload: {
@@ -183,13 +186,11 @@ describe("household filters and default split", () => {
         },
       }),
     );
-    expect(g.confirmSplitPreference).not.toHaveBeenCalled();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Confirmar divisão padrão" }),
-    );
+
     await screen.findByText("Divisão padrão salva para suas próximas compras.");
     expect(g.confirmSplitPreference).toHaveBeenCalledWith({
-      commandId: b,
+      commandId: vi.mocked(g.prepareSplitPreference!).mock.calls[0]![0]
+        .commandId,
       proposalId: a,
       confirmationHash: "b".repeat(64),
     });
@@ -205,16 +206,14 @@ describe("household filters and default split", () => {
       await screen.findByRole("button", { name: "Configurar minha divisão" }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Revisar divisão padrão" }),
+      screen.getByRole("button", { name: "Salvar divisão padrão" }),
     );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Confirmar divisão padrão" }),
-    );
-    await screen.findByRole("button", { name: "Verificar confirmação" });
+
+    await screen.findByRole("button", { name: "Verificar salvamento" });
     view.rerender(<FinancePanel gateway={g} active={false} />);
     view.rerender(<FinancePanel gateway={g} active />);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Verificar confirmação" }),
+      await screen.findByRole("button", { name: "Verificar salvamento" }),
     );
     await screen.findByText("Divisão padrão salva para suas próximas compras.");
     expect(confirmSplitPreference.mock.calls[0]).toEqual(

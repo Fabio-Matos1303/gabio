@@ -100,8 +100,10 @@ async function prepareExpense() {
   fireEvent.change(screen.getByLabelText("Conta privada"), {
     target: { value: account },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Revisar operação" }));
-  await screen.findByRole("button", { name: "Confirmar operação" });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  await waitFor(() =>
+    expect(screen.queryByLabelText("Descrição")).not.toBeInTheDocument(),
+  );
 }
 describe("integrated personal finance", () => {
   it("keeps personal confirmation identifiers while hidden and reconciles before new commands", async () => {
@@ -122,14 +124,13 @@ describe("integrated personal finance", () => {
       }),
     );
     await prepareExpense();
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar operação" }));
     expect(pending).toHaveBeenCalledWith(true);
     view.rerender(<FinancePersonalPanel {...props} active={false} />);
     expect(view.container.querySelector("dialog")).not.toHaveAttribute("open");
     await act(async () => reject(new Error("timeout while hidden")));
     view.rerender(<FinancePersonalPanel {...props} active={true} />);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Verificar confirmação" }),
+      await screen.findByRole("button", { name: "Verificar salvamento" }),
     );
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
     expect(confirm.mock.calls[0]).toEqual(confirm.mock.calls[1]);
@@ -143,7 +144,7 @@ describe("integrated personal finance", () => {
     expect(screen.getByText("Pessoais: R$ 200,00")).toBeVisible();
     expect(screen.getByText("Minha parte na casa: R$ 150,00")).toBeVisible();
   });
-  it("creates a strictly private expense with exact cents and reviews it before execution", async () => {
+  it("saves a strictly private expense with exact cents in one submission", async () => {
     const { prepare, confirm } = setup();
     await prepareExpense();
     expect(prepare.mock.calls[0]![0]).toMatchObject({
@@ -155,12 +156,10 @@ describe("integrated personal finance", () => {
         direction: "expense",
       },
     });
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     expect(
-      screen.getByText("Privada, acessível somente por você"),
-    ).toBeVisible();
-    expect(confirm).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(screen.getByLabelText("Valor (R$)")).toHaveValue("100,01");
+      screen.queryByRole("button", { name: "Confirmar operação" }),
+    ).not.toBeInTheDocument();
   });
   it("records income with the same private ownership boundary", async () => {
     const { prepare } = setup();
@@ -176,7 +175,7 @@ describe("integrated personal finance", () => {
     fireEvent.change(screen.getByLabelText("Conta privada"), {
       target: { value: account },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Revisar operação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(prepare).toHaveBeenCalled());
     expect(prepare.mock.calls[0]![0].payload).toMatchObject({
       direction: "income",
@@ -188,9 +187,8 @@ describe("integrated personal finance", () => {
     const { confirm, prepare } = setup();
     confirm.mockRejectedValueOnce(new Error("timeout"));
     await prepareExpense();
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar operação" }));
     const retry = await screen.findByRole("button", {
-      name: "Verificar confirmação",
+      name: "Verificar salvamento",
     });
     expect(screen.getByRole("button", { name: "Fechar" })).toBeDisabled();
     fireEvent.click(retry);
@@ -202,7 +200,6 @@ describe("integrated personal finance", () => {
     const { confirm } = setup();
     confirm.mockRejectedValueOnce(new GatewayError("expired", "conflict"));
     await prepareExpense();
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar operação" }));
     await screen.findByText(
       "A revisão venceu ou os dados mudaram. Abra a operação e revise novamente.",
     );

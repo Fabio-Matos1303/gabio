@@ -1,3 +1,8 @@
+import { FinanceSaveState } from "./FinanceSaveState.js";
+import {
+  emptyTransactionDraft,
+  FinanceTransactionFields,
+} from "./FinanceTransactionFields.js";
 import { FinanceImportDialog } from "./FinanceImportDialog.js";
 import { TaskCardDialog, DialogCloseButton } from "./TaskCardDialog.js";
 import { TaskIcon } from "./TaskIcon.js";
@@ -6,6 +11,7 @@ import "../finance-workspace.css";
 import { FinanceSharingPanel } from "./FinanceSharingPanel.js";
 import {
   financeGatewayCommandSchema,
+  financeCommandReceiptSchema,
   type FinanceCommandProposal,
   type FinanceGatewayCommand,
 } from "@gabio/contracts";
@@ -95,6 +101,17 @@ export function FinancePanel({
   );
   const [mode, setMode] = useState("transaction");
   const [editorOpen, setEditorOpen] = useState(false);
+  const entryFormRef = useRef<HTMLFormElement>(null);
+  const categoryNameRef = useRef<HTMLInputElement>(null);
+  const returningToEntry = useRef(false);
+  const [entryDraft, setEntryDraft] = useState(emptyTransactionDraft);
+  const [dialogEpoch, setDialogEpoch] = useState(0);
+  const [categoryName, setCategoryName] = useState("");
+  const [entryCategoryId, setEntryCategoryId] = useState("");
+  const [categoryCreation, setCategoryCreation] = useState<{
+    kind: "income" | "expense";
+    visibility: "household" | "private";
+  } | null>(null);
   const [editTarget, setEditTarget] = useState<{
     id: string;
     version: number;
@@ -111,10 +128,15 @@ export function FinancePanel({
   };
   function openEditor(nextMode: string) {
     setMode(nextMode);
+    setEntryDraft({ ...emptyTransactionDraft });
+    setCategoryName("");
+    setEntryCategoryId("");
+    setCategoryCreation(null);
     setEditTarget(null);
     setEditorOpen(true);
     setNotice(null);
   }
+  const [directSave, setDirectSave] = useState(false);
   const [proposal, setProposal] = useState<FinanceCommandProposal | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmationPending, setConfirmationPending] = useState(false);
@@ -124,6 +146,16 @@ export function FinancePanel({
   useEffect(() => {
     if (!active) setExportOpen(false);
   }, [active]);
+  useEffect(() => {
+    if (!active || !editorOpen || proposal) return;
+    if (categoryCreation) categoryNameRef.current?.focus();
+    else if (returningToEntry.current) {
+      entryFormRef.current
+        ?.querySelector<HTMLSelectElement>('select[name="categoryId"]')
+        ?.focus();
+      returningToEntry.current = false;
+    }
+  }, [active, editorOpen, proposal, categoryCreation]);
   const inFlight = useRef(false);
   const pendingConfirmation = useRef(false);
 
@@ -245,20 +277,32 @@ export function FinancePanel({
     if (!navigator.onLine) {
       setNotice({
         kind: "error",
-        text: "Operações financeiras exigem conexão para revisão e confirmação.",
+        text: "Conecte-se à internet para salvar.",
       });
       return;
     }
+    const direct =
+      command.type.startsWith("create_") ||
+      command.type.startsWith("update_") ||
+      command.type === "set_budget";
+    setDirectSave(direct);
     inFlight.current = true;
+    if (direct) pendingConfirmation.current = true;
     setBusy(true);
     setNotice(null);
     try {
-      setProposal(
-        await gateway.prepareFinanceCommand(
-          financeGatewayCommandSchema.parse(command),
-        ),
+      const next = await gateway.prepareFinanceCommand(
+        financeGatewayCommandSchema.parse(command),
       );
+      if (
+        next.commandId !== command.commandId ||
+        next.review.operation !== command.type
+      )
+        throw new Error("Mismatched proposal");
+      setProposal(next);
+      if (direct) await confirm(next, true);
     } catch {
+      if (direct) pendingConfirmation.current = false;
       setNotice({
         kind: "error",
         text: "Não foi possível preparar a operação.",
@@ -394,18 +438,44 @@ export function FinancePanel({
     await prepare(command);
   }
 
-  async function confirm() {
-    if (!proposal || inFlight.current) return;
+  async function confirm(currentProposal = proposal, lockHeld = false) {
+    if (!currentProposal || (inFlight.current && !lockHeld)) return;
     inFlight.current = true;
     pendingConfirmation.current = true;
     setBusy(true);
     setNotice(null);
     try {
-      await gateway.confirmFinanceCommand({
-        commandId: proposal.commandId,
-        proposalId: proposal.proposalId,
-        confirmationHash: proposal.commandHash,
+      const receipt = await gateway.confirmFinanceCommand({
+        commandId: currentProposal.commandId,
+        proposalId: currentProposal.proposalId,
+        confirmationHash: currentProposal.commandHash,
       });
+      if (categoryCreation) {
+        const checked = financeCommandReceiptSchema.parse(receipt);
+        if (
+          checked.commandId !== currentProposal.commandId ||
+          checked.commandHash !== currentProposal.commandHash ||
+          checked.affectedIds.length !== 1
+        ) {
+          throw new Error(
+            "Category receipt does not match the reviewed operation",
+          );
+        }
+        setEntryCategoryId(checked.affectedIds[0]!);
+        pendingConfirmation.current = false;
+        setUncertain(false);
+        setProposal(null);
+        setCategoryCreation(null);
+        setNotice({
+          kind: "success",
+          text:
+            mode === "transaction"
+              ? "Categoria criada e selecionada. Continue o lançamento."
+              : "Categoria criada e selecionada. Continue o planejamento.",
+        });
+        await reload();
+        return;
+      }
       pendingConfirmation.current = false;
       setUncertain(false);
       setProposal(null);
@@ -418,7 +488,7 @@ export function FinancePanel({
         pendingConfirmation.current = false;
         setUncertain(false);
         setProposal(null);
-        setEditorOpen(false);
+        if (!categoryCreation) setEditorOpen(false);
         setEditTarget(null);
         await reload();
         setNotice({
@@ -429,7 +499,7 @@ export function FinancePanel({
         setUncertain(true);
         setNotice({
           kind: "error",
-          text: "O resultado ainda não foi verificado. Verifique a mesma confirmação antes de iniciar outra operação.",
+          text: "O resultado ainda não foi verificado. Verifique o salvamento antes de iniciar outra operação.",
         });
       }
     } finally {
@@ -451,10 +521,6 @@ export function FinancePanel({
     visibility: item.visibility,
     status: item.status,
   }));
-  const needsAccount = ["transaction", "recurrence", "installment"].includes(
-    mode,
-  );
-  const needsValue = !["account", "category"].includes(mode);
   function changeArea(nextArea: FinanceArea) {
     setArea(nextArea);
     setMode(
@@ -522,7 +588,8 @@ export function FinancePanel({
     !active &&
     !confirmationPending &&
     !pendingConfirmation.current &&
-    !importOpen
+    !importOpen &&
+    !editorOpen
   )
     return null;
   if (area === "shared")
@@ -549,7 +616,7 @@ export function FinancePanel({
         <div>
           <h2 id="finance-title">Finanças</h2>
         </div>
-        {(area === "overview" || area === "transactions") && (
+        {area === "overview" && (
           <button
             type="button"
             className="primary-button finance-primary-action"
@@ -735,11 +802,14 @@ export function FinancePanel({
                         exportOpen
                       }
                       type="button"
+                      className="finance-icon-button"
+                      aria-label={`Renomear conta ${account.name}`}
+                      title="Renomear conta"
                       onClick={() =>
                         renameAccount(account.id, account.version, account.name)
                       }
                     >
-                      Renomear
+                      <TaskIcon name="pencil" />
                     </button>
                     <button
                       disabled={
@@ -750,7 +820,9 @@ export function FinancePanel({
                         exportOpen
                       }
                       type="button"
-                      className="danger-text"
+                      className="finance-icon-button danger-text"
+                      aria-label={`Arquivar conta ${account.name}`}
+                      title="Arquivar conta"
                       onClick={() =>
                         void prepare({
                           commandId: crypto.randomUUID(),
@@ -762,7 +834,7 @@ export function FinancePanel({
                         })
                       }
                     >
-                      Arquivar
+                      <TaskIcon name="trash" />
                     </button>
                   </div>
                 </article>
@@ -802,6 +874,9 @@ export function FinancePanel({
                         exportOpen
                       }
                       type="button"
+                      className="finance-icon-button"
+                      aria-label={`Renomear categoria ${category.name}`}
+                      title="Renomear categoria"
                       onClick={() =>
                         renameCategory(
                           category.id,
@@ -810,7 +885,7 @@ export function FinancePanel({
                         )
                       }
                     >
-                      Renomear
+                      <TaskIcon name="pencil" />
                     </button>
                     <button
                       disabled={
@@ -821,7 +896,9 @@ export function FinancePanel({
                         exportOpen
                       }
                       type="button"
-                      className="danger-text"
+                      className="finance-icon-button danger-text"
+                      aria-label={`Arquivar categoria ${category.name}`}
+                      title="Arquivar categoria"
                       onClick={() =>
                         void prepare({
                           commandId: crypto.randomUUID(),
@@ -833,7 +910,7 @@ export function FinancePanel({
                         })
                       }
                     >
-                      Arquivar
+                      <TaskIcon name="trash" />
                     </button>
                   </div>
                 </article>
@@ -871,6 +948,24 @@ export function FinancePanel({
                 onClick={() => setExportOpen(true)}
               >
                 <TaskIcon name="download" />
+              </button>
+              <button
+                type="button"
+                className="finance-icon-button"
+                aria-label="Novo lançamento"
+                title="Novo lançamento"
+                aria-haspopup="dialog"
+                disabled={
+                  busy ||
+                  loading ||
+                  uncertain ||
+                  proposal !== null ||
+                  importOpen ||
+                  exportOpen
+                }
+                onClick={() => openEditor("transaction")}
+              >
+                <TaskIcon name="plus" />
               </button>
             </div>
           </div>
@@ -1034,20 +1129,29 @@ export function FinancePanel({
         />
       )}
       <TaskCardDialog
+        key={dialogEpoch}
         open={active && (editorOpen || proposal !== null)}
         title={
-          proposal
+          proposal && !directSave
             ? "Revise antes de confirmar"
             : editTarget
               ? editTarget.kind === "reversal"
                 ? "Estornar lançamento"
                 : "Renomear cadastro"
-              : (editorTitles[mode] ?? "Novo lançamento")
+              : categoryCreation
+                ? mode === "transaction"
+                  ? "Nova categoria para o lançamento"
+                  : "Nova categoria para o planejamento"
+                : (editorTitles[mode] ?? "Novo lançamento")
         }
         busy={busy || uncertain}
         className="finance-workspace finance-editor"
         onClose={() => {
-          if (pendingConfirmation.current || inFlight.current || busy) return;
+          if (pendingConfirmation.current || inFlight.current || busy) {
+            if (active) setDialogEpoch((value) => value + 1);
+            return;
+          }
+          setCategoryCreation(null);
           setEditorOpen(false);
           setProposal(null);
           setEditTarget(null);
@@ -1056,9 +1160,10 @@ export function FinancePanel({
       >
         {editorOpen && (
           <form
+            ref={entryFormRef}
             className="task-dialog-fields finance-editor-form"
             onSubmit={submit}
-            hidden={proposal !== null}
+            hidden={proposal !== null || categoryCreation !== null}
           >
             {notice && <p role="alert">{notice.text}</p>}
             {editTarget ? (
@@ -1071,6 +1176,25 @@ export function FinancePanel({
                   maxLength={editTarget.kind === "reversal" ? 500 : 120}
                 />
               </label>
+            ) : mode === "transaction" ||
+              mode === "recurrence" ||
+              mode === "installment" ||
+              mode === "budget" ? (
+              <FinanceTransactionFields
+                mode={mode}
+                draft={entryDraft}
+                onDraftChange={setEntryDraft}
+                accounts={activeAccounts}
+                categories={activeCategories}
+                categoryId={entryCategoryId}
+                onCategoryChange={setEntryCategoryId}
+                onCreateCategory={(context) => {
+                  setNotice(null);
+                  setCategoryName("");
+                  returningToEntry.current = true;
+                  setCategoryCreation(context);
+                }}
+              />
             ) : (
               <>
                 {(mode === "account" || mode === "category") && (
@@ -1101,98 +1225,6 @@ export function FinancePanel({
                     </select>
                   </label>
                 )}
-                {needsAccount && (
-                  <label>
-                    Conta
-                    <select name="accountId" required>
-                      <option value="">Selecione</option>
-                      {activeAccounts.map((a) => (
-                        <option value={a.id} key={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {needsValue && (
-                  <>
-                    <label>
-                      Categoria
-                      <select name="categoryId" required={mode === "budget"}>
-                        <option value="">Sem categoria</option>
-                        {activeCategories.map((c) => (
-                          <option value={c.id} key={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Valor (R$)
-                      <input
-                        name="amount"
-                        type="number"
-                        min="0.01"
-                        max="90071992547409.91"
-                        step="0.01"
-                        required
-                      />
-                    </label>
-                  </>
-                )}
-                {["transaction", "recurrence"].includes(mode) && (
-                  <label>
-                    Tipo
-                    <select name="direction">
-                      <option value="expense">Despesa</option>
-                      <option value="income">Receita</option>
-                    </select>
-                  </label>
-                )}
-                {["transaction", "recurrence", "installment"].includes(
-                  mode,
-                ) && (
-                  <label>
-                    Descrição
-                    <input name="description" required maxLength={500} />
-                  </label>
-                )}
-                {mode === "budget" && (
-                  <label>
-                    Mês
-                    <input name="month" type="month" required />
-                  </label>
-                )}
-                {["transaction", "recurrence", "installment"].includes(
-                  mode,
-                ) && (
-                  <label>
-                    {mode === "transaction" ? "Data" : "Primeira data"}
-                    <input name="date" type="date" required />
-                  </label>
-                )}
-                {mode === "recurrence" && (
-                  <label>
-                    Frequência
-                    <select name="frequency">
-                      <option value="monthly">Mensal</option>
-                      <option value="weekly">Semanal</option>
-                      <option value="yearly">Anual</option>
-                    </select>
-                  </label>
-                )}
-                {mode === "installment" && (
-                  <label>
-                    Parcelas
-                    <input
-                      name="installmentCount"
-                      type="number"
-                      min="2"
-                      max="120"
-                      required
-                    />
-                  </label>
-                )}
                 <label>
                   Visibilidade
                   <select name="visibility">
@@ -1205,51 +1237,129 @@ export function FinancePanel({
             <div className="task-dialog-actions">
               <DialogCloseButton disabled={busy}>Cancelar</DialogCloseButton>
               <button className="primary-button" disabled={busy || loading}>
-                {busy ? "Preparando…" : "Revisar operação"}
+                {busy
+                  ? "Salvando…"
+                  : editTarget?.kind === "reversal"
+                    ? "Revisar estorno"
+                    : "Salvar"}
               </button>
             </div>
           </form>
         )}
-        {proposal && (
-          <div className="task-dialog-fields">
+        {categoryCreation && (
+          <form
+            className="task-dialog-fields finance-editor-form"
+            hidden={proposal !== null}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = new FormData(event.currentTarget);
+              void prepare({
+                commandId: crypto.randomUUID(),
+                type: "create_category",
+                payload: {
+                  name: String(form.get("name")).trim(),
+                  kind: categoryCreation.kind,
+                  visibility: categoryCreation.visibility,
+                },
+              });
+            }}
+          >
             {notice && <p role="alert">{notice.text}</p>}
-            <p>{proposal.summary}</p>
-            <dl className="finance-review">
-              {Object.entries(proposal.review).map(([key, value]) => (
-                <div key={key}>
-                  <dt>{reviewLabels[key] ?? key}</dt>
-                  <dd>
-                    {key === "amountMinor" || key === "originalAmountMinor"
-                      ? formatMinor(String(value))
-                      : key === "direction" || key === "originalDirection"
-                        ? value === "income"
-                          ? "Receita"
-                          : "Despesa"
-                        : key === "visibility"
-                          ? value === "private"
-                            ? "Privada"
-                            : "Compartilhada"
-                          : String(value)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <label>
+              Nome da categoria
+              <input
+                ref={categoryNameRef}
+                name="name"
+                value={categoryName}
+                onChange={(event) => setCategoryName(event.target.value)}
+                required
+                maxLength={120}
+                placeholder="Ex.: Alimentação"
+              />
+            </label>
+            <p className="finance-entry-visibility">
+              {categoryCreation.kind === "expense"
+                ? "Para despesas"
+                : "Para receitas"}{" "}
+              ·{" "}
+              {categoryCreation.visibility === "private"
+                ? mode === "budget"
+                  ? "Privada, como o orçamento."
+                  : "Privada, como a conta selecionada."
+                : mode === "budget"
+                  ? "Compartilhada com a casa, como o orçamento."
+                  : "Compartilhada com a casa, como a conta selecionada."}
+            </p>
             <div className="task-dialog-actions">
               <button
-                onClick={() => setProposal(null)}
-                disabled={busy || uncertain}
-              >
-                Voltar
-              </button>
-              <button
-                className="primary-button"
-                onClick={() => void confirm()}
+                type="button"
                 disabled={busy}
+                onClick={() => {
+                  setCategoryCreation(null);
+                  setNotice(null);
+                }}
               >
-                {uncertain ? "Verificar confirmação" : "Confirmar operação"}
+                {mode === "transaction"
+                  ? "Voltar ao lançamento"
+                  : "Voltar ao planejamento"}
+              </button>
+              <button className="primary-button" disabled={busy}>
+                {busy ? "Salvando…" : "Salvar categoria"}
               </button>
             </div>
-          </div>
+          </form>
+        )}
+        {proposal && directSave ? (
+          <>
+            {notice && <p role="alert">{notice.text}</p>}
+            <FinanceSaveState
+              busy={busy}
+              uncertain={uncertain}
+              onRetry={() => void confirm()}
+            />
+          </>
+        ) : (
+          proposal && (
+            <div className="task-dialog-fields">
+              {notice && <p role="alert">{notice.text}</p>}
+              <p>{proposal.summary}</p>
+              <dl className="finance-review">
+                {Object.entries(proposal.review).map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{reviewLabels[key] ?? key}</dt>
+                    <dd>
+                      {key === "amountMinor" || key === "originalAmountMinor"
+                        ? formatMinor(String(value))
+                        : key === "direction" || key === "originalDirection"
+                          ? value === "income"
+                            ? "Receita"
+                            : "Despesa"
+                          : key === "visibility"
+                            ? value === "private"
+                              ? "Privada"
+                              : "Compartilhada"
+                            : String(value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="task-dialog-actions">
+                <button
+                  onClick={() => setProposal(null)}
+                  disabled={busy || uncertain}
+                >
+                  Voltar
+                </button>
+                <button
+                  className="primary-button"
+                  onClick={() => void confirm()}
+                  disabled={busy}
+                >
+                  {uncertain ? "Verificar confirmação" : "Confirmar operação"}
+                </button>
+              </div>
+            </div>
+          )
         )}
       </TaskCardDialog>
     </section>

@@ -216,6 +216,110 @@
   justify-content: flex-end;
   gap: 8px;
 }
+.finance-entry-fields {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.finance-entry-type {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.finance-entry-type legend {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.finance-entry-segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-selection);
+}
+.finance-editor .finance-entry-segments label {
+  position: relative;
+  display: block;
+}
+.finance-editor .finance-entry-segments input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.finance-entry-segments span {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 8px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+}
+.finance-entry-segments input:checked + span {
+  border-color: var(--color-text);
+  background: var(--glass-fallback);
+  font-weight: 600;
+}
+.finance-entry-segments input:focus-visible + span {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+.finance-entry-value-row,
+.finance-entry-context-row {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.task-dialog.finance-editor .finance-entry-fields .finance-entry-amount input {
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding-block: 12px;
+}
+.finance-entry-value-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: end;
+  gap: 12px;
+}
+.finance-entry-category {
+  display: grid;
+  align-content: end;
+  gap: 8px;
+  min-width: 0;
+}
+.finance-entry-category-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.finance-entry-category-heading button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.finance-entry-category-heading svg {
+  width: 20px;
+  height: 20px;
+}
+.finance-editor .finance-entry-visibility {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+@media (min-width: 480px) {
+  .finance-entry-value-row {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: end;
+  }
+  .finance-entry-context-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+}
 .finance-workspace .finance-planning {
   display: grid;
   gap: 16px;
@@ -384,7 +488,8 @@
   font-size: 14px;
   line-height: 1.5;
 }
-.finance-workspace .finance-list small {
+.finance-workspace .finance-list small,
+.finance-workspace .overview-transaction-list small {
   color: var(--color-text-muted);
   font-size: 14px;
 }
@@ -511,4 +616,20 @@
   margin-top: 12px;
   color: var(--color-text-muted);
   font-size: 14px;
+}
+
+.finance-entry-option {
+  width: min(100%, 240px);
+}
+.finance-entry-option:has(input[name="installmentCount"]) {
+  width: min(100%, 144px);
+}
+
+.finance-entry-budget-value {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 480px) {
+  .finance-entry-budget-value {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
 }

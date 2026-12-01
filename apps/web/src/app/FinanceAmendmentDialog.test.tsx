@@ -132,8 +132,10 @@ describe("amendments and private payment reviews", () => {
     fireEvent.change(await screen.findByLabelText("Minha conta privada"), {
       target: { value: account },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Revisar vínculo" }));
-    await screen.findByRole("button", { name: "Confirmar operação" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Salvar conta do pagamento" }),
+    );
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     expect(prepare.mock.calls[0]![0]).toMatchObject({
       schemaVersion: 3,
       type: "link_own_cash_payment",
@@ -143,8 +145,10 @@ describe("amendments and private payment reviews", () => {
       "eventId",
       "accountId",
     ]);
-    expect(confirm).not.toHaveBeenCalled();
-    expect(screen.getByText(/inclusive arquivada/)).toBeVisible();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: "Confirmar operação" }),
+    ).not.toBeInTheDocument();
   });
   it("resets participant fields when switching from values to percentages", async () => {
     const { prepare } = setup(replacement);
@@ -236,7 +240,7 @@ describe("amendments and private payment reviews", () => {
       "Pagamento já registrado na sua conta Conta privada sintética.",
     );
     expect(
-      screen.queryByRole("button", { name: "Revisar vínculo" }),
+      screen.queryByRole("button", { name: "Salvar conta do pagamento" }),
     ).toBeNull();
     expect(prepare).not.toHaveBeenCalled();
   });

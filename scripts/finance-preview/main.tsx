@@ -101,6 +101,13 @@ const financeCommands = new Map<string, FinanceGatewayCommand>();
 const financeProposals = new Map<string, FinanceCommandProposal>();
 const financeConfirmedIds = new Set<string>();
 const financeCanonicalCommands = new Map<string, string>();
+const createdCategories: {
+  id: string;
+  name: string;
+  kind: "income" | "expense" | "both";
+  visibility: "private" | "household";
+  version: number;
+}[] = [];
 const gateway = {
   readFinanceCashLink: async (eventId: string) => ({
     schemaVersion: 3,
@@ -307,6 +314,7 @@ const gateway = {
       },
     ],
     categories: [
+      ...createdCategories,
       {
         id: "33000000-0000-4000-8000-000000000001",
         name: "Mercado",
@@ -350,6 +358,9 @@ const gateway = {
       summary: "Operação pessoal",
       review: {
         operation: command.type,
+        ...("name" in command.payload
+          ? { categoryName: command.payload.name }
+          : {}),
         description:
           "description" in command.payload
             ? command.payload.description
@@ -394,6 +405,12 @@ const gateway = {
         amountMinor: String(command.payload.amountMinor),
         status: "posted",
         reversalOfId: null,
+      });
+    if (!replayed && command?.type === "create_category")
+      createdCategories.push({
+        id: input.commandId,
+        ...command.payload,
+        version: 1,
       });
     return {
       commandId: input.commandId,
