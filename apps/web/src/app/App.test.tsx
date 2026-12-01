@@ -249,7 +249,6 @@ describe("App", () => {
     render(<App gateway={gateway} />);
     fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
     await screen.findByText("Nota sintética");
-    fireEvent.click(screen.getByRole("button", { name: "Editar observações" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Observações" }), {
       target: { value: "Conteúdo pendente" },
     });

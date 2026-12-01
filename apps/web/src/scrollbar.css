@@ -1,0 +1,56 @@
+:root {
+  --scrollbar-thumb: #748477;
+  --scrollbar-thumb-hover: var(--color-text-muted);
+  --scrollbar-track: var(--color-background);
+}
+
+/* Keep touch scrolling native; style both page and nested scroll areas. */
+@media (hover: hover) and (pointer: fine) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  /* Older WebKit browsers do not support the standard scrollbar properties. */
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: var(--scrollbar-track);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      min-height: 32px;
+      border: 3px solid var(--scrollbar-track);
+      border-radius: var(--radius-pill);
+      background: var(--scrollbar-thumb);
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--scrollbar-thumb-hover);
+    }
+
+    ::-webkit-scrollbar-thumb:active {
+      background: var(--color-accent);
+    }
+  }
+}
+
+/* Override local thin scrollbars too, so system accessibility colors prevail. */
+@media (forced-colors: active) {
+  * {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+  }
+
+  ::-webkit-scrollbar,
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-thumb,
+  ::-webkit-scrollbar-corner {
+    all: revert !important;
+  }
+}

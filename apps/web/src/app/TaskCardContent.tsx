@@ -27,6 +27,7 @@ export function TaskCardContentPanel({
   gateway,
   onChanged,
   onDirtyChange,
+  onBusyChange,
   queue,
 }: {
   taskId: string;
@@ -37,6 +38,7 @@ export function TaskCardContentPanel({
   gateway: AppGateway;
   onChanged: () => Promise<unknown>;
   onDirtyChange: (dirty: boolean) => void;
+  onBusyChange?: (busy: boolean) => void;
   queue: CardCommandQueue;
 }) {
   const [content, setContent] = useState<TaskCardContent | null>(null);
@@ -56,7 +58,15 @@ export function TaskCardContentPanel({
   );
   const current = useRef(true);
   const lock = useRef(false);
-  const dirty = notes !== null || editor !== null;
+  const notesField = useRef<HTMLTextAreaElement>(null);
+  const restoreNotesFocus = useRef(false);
+  const notesDirty = notes !== null && notes !== notesBaseline;
+  const dirty = notesDirty || editor !== null;
+  const busyWithContent = busy && content !== null;
+  useEffect(() => {
+    onBusyChange?.(busyWithContent);
+    return () => onBusyChange?.(false);
+  }, [busyWithContent, onBusyChange]);
   useEffect(() => {
     onDirtyChange(dirty);
     return () => onDirtyChange(false);
@@ -126,7 +136,9 @@ export function TaskCardContentPanel({
     const parsed = taskCardCommandSchema.safeParse(value);
     if (!parsed.success) {
       setError(
-        "Preencha o nome e os itens da checklist com texto válido, respeitando os limites.",
+        value.type === "save_notes"
+          ? "As observações devem ter no máximo 10.000 caracteres."
+          : "Preencha o nome e os itens da checklist com texto válido, respeitando os limites.",
       );
       return;
     }
@@ -175,10 +187,28 @@ export function TaskCardContentPanel({
       }
     } finally {
       lock.current = false;
-      if (current.current) setBusy(false);
+      if (current.current) {
+        if (command.type === "save_notes" && confirmed)
+          restoreNotesFocus.current = true;
+        setBusy(false);
+      }
     }
   }
   const disabled = busy || readOnly || blocked || entries.length > 0;
+  useEffect(() => {
+    if (disabled || editor || !restoreNotesFocus.current) return;
+    const field = notesField.current;
+    const topDialog = Array.from(document.querySelectorAll("dialog[open]")).at(
+      -1,
+    );
+    if (
+      !field?.isConnected ||
+      (topDialog && topDialog !== field.closest("dialog"))
+    )
+      return;
+    restoreNotesFocus.current = false;
+    field.focus();
+  }, [disabled, editor, notes]);
   const closeDraft = () => {
     setNotes(null);
     setEditor(null);
@@ -227,83 +257,64 @@ export function TaskCardContentPanel({
     return <p>Os detalhes adicionais não estão disponíveis nesta conexão.</p>;
   return (
     <div className="card-content">
-      {error && !dirty && <p role="alert">{error}</p>}
+      {error && !editor && <p role="alert">{error}</p>}
       {busy && content && <p role="status">Confirmando alteração…</p>}
       {!content && !error && <p role="status">Carregando detalhes…</p>}
-      {!dirty && queueFeedback}
+      {!editor && queueFeedback}
       {content && (
         <>
           <section aria-label="Observações" className="card-content-section">
             <div className="card-section-heading">
               <h3>Observações</h3>
-              {!readOnly && (
-                <button
-                  type="button"
-                  className="card-icon-button"
-                  aria-label="Editar observações"
-                  title="Editar observações"
-                  disabled={disabled || dirty}
-                  aria-haspopup="dialog"
-                  onClick={() => {
-                    setError("");
+            </div>
+            <form
+              className="card-notes-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!notesDirty || notes === null) return;
+                void send({
+                  commandId: crypto.randomUUID(),
+                  type: "save_notes",
+                  payload: { taskId, expectedVersion: notesEditVersion, notes },
+                });
+              }}
+            >
+              <textarea
+                ref={notesField}
+                aria-label="Observações"
+                value={notes ?? content.notes}
+                maxLength={10000}
+                rows={3}
+                disabled={disabled || editor !== null}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  if (notes === null) {
                     setNotesEditVersion(content.notesVersion);
                     setNotesBaseline(content.notes);
-                    setNotes(content.notes);
-                  }}
-                >
-                  <TaskIcon name="pencil" />
-                </button>
+                    setNotes(value === content.notes ? null : value);
+                  } else {
+                    setNotes(value === notesBaseline ? null : value);
+                  }
+                }}
+              />
+              {notesDirty && (
+                <div className="card-editor-actions">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      restoreNotesFocus.current = true;
+                      closeDraft();
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                  <button className="primary-button" disabled={disabled}>
+                    Salvar
+                  </button>
+                </div>
               )}
-            </div>
-            <p className="card-notes">
-              {content.notes ||
-                "Adicione orientações ou informações úteis para esta tarefa."}
-            </p>
-            {notes !== null && (
-              <TaskEditorDialog
-                title="Editar observações"
-                busy={busy}
-                dirty={notes !== notesBaseline}
-                onClose={closeDraft}
-              >
-                {queueFeedback}
-                {error && <p role="alert">{error}</p>}
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void send({
-                      commandId: crypto.randomUUID(),
-                      type: "save_notes",
-                      payload: {
-                        taskId,
-                        expectedVersion: notesEditVersion,
-                        notes,
-                      },
-                    });
-                  }}
-                >
-                  <label>
-                    Observações
-                    <textarea
-                      data-dialog-autofocus
-                      value={notes}
-                      maxLength={10000}
-                      rows={6}
-                      disabled={disabled}
-                      onChange={(e) => setNotes(e.target.value)}
-                    />
-                  </label>
-                  <div className="card-editor-actions">
-                    <DialogCloseButton disabled={busy}>
-                      Cancelar
-                    </DialogCloseButton>
-                    <button className="primary-button" disabled={disabled}>
-                      Salvar
-                    </button>
-                  </div>
-                </form>
-              </TaskEditorDialog>
-            )}
+            </form>
           </section>
           <section aria-label="Checklists" className="card-content-section">
             <div className="card-section-heading">
@@ -311,8 +322,9 @@ export function TaskCardContentPanel({
               {!readOnly && (
                 <button
                   type="button"
-                  className="card-add-button"
+                  className="card-icon-button"
                   aria-label="Adicionar checklist"
+                  title="Adicionar checklist"
                   aria-haspopup="dialog"
                   disabled={
                     disabled || dirty || content.checklists.length >= 20
@@ -331,7 +343,7 @@ export function TaskCardContentPanel({
                     setEditor(draft);
                   }}
                 >
-                  <TaskIcon name="plus" /> Checklist
+                  <TaskIcon name="plus" />
                 </button>
               )}
             </div>
@@ -584,31 +596,42 @@ function ChecklistEditor({
             </div>
           </div>
         ))}
-        <button
-          type="button"
-          className="card-add-button"
-          aria-label="Adicionar item"
-          disabled={disabled || list.items.length >= 100}
-          onClick={() =>
-            onChange({
-              ...list,
-              items: [
-                ...list.items,
-                { id: crypto.randomUUID(), text: "", completed: false },
-              ],
-            })
-          }
-        >
-          <TaskIcon name="plus" /> Item
-        </button>
-        {onDelete && (
-          <button type="button" onClick={onDelete}>
-            Excluir checklist
-          </button>
-        )}
-        <div className="card-editor-actions">
-          <DialogCloseButton>Cancelar</DialogCloseButton>
-          <button className="primary-button">Salvar</button>
+        <div className="card-checklist-footer">
+          <div className="card-item-actions">
+            <button
+              type="button"
+              className="card-icon-button"
+              title="Adicionar item"
+              aria-label="Adicionar item"
+              disabled={disabled || list.items.length >= 100}
+              onClick={() =>
+                onChange({
+                  ...list,
+                  items: [
+                    ...list.items,
+                    { id: crypto.randomUUID(), text: "", completed: false },
+                  ],
+                })
+              }
+            >
+              <TaskIcon name="plus" />
+            </button>
+            {onDelete && (
+              <button
+                type="button"
+                className="card-icon-button"
+                aria-label="Excluir checklist"
+                title="Excluir checklist"
+                onClick={onDelete}
+              >
+                <TaskIcon name="trash" />
+              </button>
+            )}
+          </div>
+          <div className="card-editor-actions">
+            <DialogCloseButton>Cancelar</DialogCloseButton>
+            <button className="primary-button">Salvar</button>
+          </div>
         </div>
       </fieldset>
     </form>

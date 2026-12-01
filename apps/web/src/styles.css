@@ -1,4 +1,5 @@
 @import "./motion.css";
+@import "./scrollbar.css";
 
 :root {
   --page-title-size: 2rem;

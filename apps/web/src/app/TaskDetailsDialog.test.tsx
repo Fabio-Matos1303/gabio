@@ -68,6 +68,132 @@ function setup() {
   return { props, read, execute };
 }
 describe("task details", () => {
+  it("opens notes ready to type and only exposes save actions for a changed draft", async () => {
+    const { props, read, execute } = setup();
+    read.mockResolvedValue({ ...initial, notes: "" });
+    render(<TaskDetailsDialog {...props} />);
+    const notes = await screen.findByRole("textbox", { name: "Observações" });
+    await waitFor(() => expect(notes).toBeEnabled());
+    expect(notes).toHaveValue("");
+    expect(notes).not.toHaveAttribute("placeholder");
+    expect(
+      screen.queryByRole("button", { name: "Editar observações" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Adicionar checklist" }).textContent,
+    ).toBe("");
+    expect(
+      screen.queryByRole("button", { name: "Salvar" }),
+    ).not.toBeInTheDocument();
+    fireEvent.change(notes, { target: { value: "Orientação sintética" } });
+    expect(
+      screen.getByRole("button", { name: "Adicionar checklist" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
+    fireEvent.change(notes, { target: { value: "" } });
+    expect(
+      screen.queryByRole("button", { name: "Salvar" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Adicionar checklist" }),
+    ).toBeEnabled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+  it("preserves inline notes when closing is cancelled and confirms an explicit discard", async () => {
+    const { props, execute } = setup();
+    render(<TaskDetailsDialog {...props} />);
+    const notes = await screen.findByRole("textbox", { name: "Observações" });
+    await waitFor(() => expect(notes).toBeEnabled());
+    fireEvent.change(notes, { target: { value: "Rascunho preservado" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fechar editar tarefa" }),
+    );
+    const discard = await screen.findByRole("dialog", {
+      name: "Descartar alterações?",
+    });
+    expect(props.onClose).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(discard).getByRole("button", { name: "Continuar editando" }),
+    );
+    expect(notes).toHaveValue("Rascunho preservado");
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(notes).toHaveValue("Texto inicial");
+    expect(notes).toHaveFocus();
+    expect(props.onClose).not.toHaveBeenCalled();
+    fireEvent.change(notes, { target: { value: "Outro rascunho" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fechar editar tarefa" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Descartar alterações" }),
+    );
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+    expect(execute).not.toHaveBeenCalled();
+  });
+  it("rejects oversized notes and allows saving an empty value to clear existing notes", async () => {
+    const { props, execute } = setup();
+    render(<TaskDetailsDialog {...props} />);
+    const notes = await screen.findByRole("textbox", { name: "Observações" });
+    await waitFor(() => expect(notes).toBeEnabled());
+    expect(notes).toHaveAttribute("maxlength", "10000");
+    fireEvent.change(notes, { target: { value: "x".repeat(10001) } });
+    fireEvent.submit(notes.closest("form")!);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "10.000 caracteres",
+    );
+    expect(execute).not.toHaveBeenCalled();
+    fireEvent.change(notes, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() =>
+      expect(execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "save_notes",
+          payload: { taskId: task.id, expectedVersion: 1, notes: "" },
+        }),
+      ),
+    );
+  });
+  it("blocks card dismissal and status changes while inline notes are saving", async () => {
+    const { props, read, execute } = setup();
+    let finish!: (value: unknown) => void;
+    execute.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<TaskDetailsDialog {...props} onStatusChange={vi.fn()} />);
+    const notes = await screen.findByRole("textbox", { name: "Observações" });
+    await waitFor(() => expect(notes).toBeEnabled());
+    fireEvent.change(notes, { target: { value: "Texto salvo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    const close = screen.getByRole("button", { name: "Fechar editar tarefa" });
+    await waitFor(() => expect(close).toBeDisabled());
+    expect(
+      screen.getByRole("combobox", { name: "Status da atividade" }),
+    ).toBeDisabled();
+    fireEvent.click(close);
+    expect(
+      screen.queryByRole("dialog", { name: "Descartar alterações?" }),
+    ).not.toBeInTheDocument();
+    read.mockResolvedValue({
+      ...initial,
+      notes: "Texto salvo",
+      notesVersion: 2,
+    });
+    await act(async () =>
+      finish({
+        commandId: crypto.randomUUID(),
+        taskId: task.id,
+        replayed: false,
+      }),
+    );
+    await waitFor(() => expect(close).toBeEnabled());
+    expect(notes).toHaveValue("Texto salvo");
+    expect(notes).toHaveFocus();
+    expect(
+      screen.queryByRole("button", { name: "Salvar" }),
+    ).not.toBeInTheDocument();
+  });
   it("changes status with the current version and rejects unsupported choices", async () => {
     const { props } = setup();
     const change = vi.fn().mockResolvedValue(true);
@@ -257,7 +383,6 @@ describe("task details", () => {
     const { props, read, execute } = setup();
     render(<TaskDetailsDialog {...props} />);
     await screen.findByText("Texto inicial");
-    fireEvent.click(screen.getByRole("button", { name: "Editar observações" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Observações" }), {
       target: { value: "Meu rascunho" },
     });
@@ -280,13 +405,19 @@ describe("task details", () => {
         }),
       ),
     );
-    await screen.findByText("Versão remota");
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Observações" })).toHaveValue(
+        "Versão remota",
+      ),
+    );
     read.mockRejectedValue(new GatewayError(undefined, "conflict"));
     await act(async () => {
       window.dispatchEvent(new Event("online"));
     });
     await waitFor(() =>
-      expect(screen.queryByText("Versão remota")).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole("textbox", { name: "Observações" }),
+      ).not.toBeInTheDocument(),
     );
   });
   it("validates whitespace checklist input and submits ordered items", async () => {
@@ -379,6 +510,7 @@ describe("task details", () => {
     );
     const dialog = within(screen.getByRole("dialog"));
     await dialog.findByText("Texto inicial");
+    expect(dialog.getByRole("textbox", { name: "Observações" })).toBeDisabled();
     expect(
       dialog.getByRole("button", { name: "Editar título" }),
     ).toBeDisabled();
@@ -402,7 +534,7 @@ describe("task details", () => {
       const card = screen.getByRole("dialog", { name: "Editar tarefa" });
       fireEvent.click(within(card).getByRole("button", { name: trigger }));
       const editor = screen.getByRole("dialog", { name: title });
-      expect(card.querySelector("form")).toBeNull();
+      expect(card.querySelector(".card-property-editor")).toBeNull();
       expect(card.contains(editor)).toBe(false);
       expect(within(editor).getByLabelText(label)).toBeInTheDocument();
       fireEvent.click(within(editor).getByRole("button", { name: "Cancelar" }));

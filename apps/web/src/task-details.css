@@ -155,9 +155,8 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.card-notes {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.card-notes-form {
+  margin-top: 12px;
 }
 :is(.task-details-dialog, .task-editor-dialog)
   :is(button, input, select, textarea) {
@@ -321,4 +320,21 @@
   .task-dialog.task-details-dialog {
     max-width: 900px;
   }
+}
+
+.card-checklist-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+.card-checklist-footer .card-item-actions,
+.task-editor-dialog .card-checklist-footer .card-editor-actions {
+  margin-top: 0;
+  padding-top: 0;
+}
+.card-checklist-footer .card-editor-actions {
+  margin-left: auto;
 }
