@@ -1,3 +1,4 @@
+import { FinanceImportDialog } from "./FinanceImportDialog.js";
 import { TaskCardDialog, DialogCloseButton } from "./TaskCardDialog.js";
 import { TaskIcon } from "./TaskIcon.js";
 import "../task-creation.css";
@@ -118,6 +119,11 @@ export function FinancePanel({
   const [busy, setBusy] = useState(false);
   const [confirmationPending, setConfirmationPending] = useState(false);
   const [uncertain, setUncertain] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  useEffect(() => {
+    if (!active) setExportOpen(false);
+  }, [active]);
   const inFlight = useRef(false);
   const pendingConfirmation = useRef(false);
 
@@ -485,7 +491,12 @@ export function FinancePanel({
           type="button"
           aria-pressed={area === value}
           disabled={
-            busy || uncertain || confirmationPending || proposal !== null
+            busy ||
+            uncertain ||
+            confirmationPending ||
+            proposal !== null ||
+            importOpen ||
+            exportOpen
           }
           onClick={() => changeArea(value)}
         >
@@ -507,7 +518,12 @@ export function FinancePanel({
     </button>
   );
 
-  if (!active && !confirmationPending && !pendingConfirmation.current)
+  if (
+    !active &&
+    !confirmationPending &&
+    !pendingConfirmation.current &&
+    !importOpen
+  )
     return null;
   if (area === "shared")
     return (
@@ -529,10 +545,25 @@ export function FinancePanel({
       id="financas"
       aria-labelledby="finance-title"
     >
-      <div className="section-heading">
+      <div className="section-heading finance-page-heading">
         <div>
           <h2 id="finance-title">Finanças</h2>
         </div>
+        {(area === "overview" || area === "transactions") && (
+          <button
+            type="button"
+            className="primary-button finance-primary-action"
+            aria-label="Novo lançamento"
+            aria-haspopup="dialog"
+            disabled={busy || loading || uncertain || importOpen || exportOpen}
+            onClick={() => {
+              changeArea("transactions");
+              openEditor("transaction");
+            }}
+          >
+            <TaskIcon name="plus" /> Lançamento
+          </button>
+        )}
       </div>
       {navigation}
       {notice && !editorOpen && !proposal && (
@@ -554,16 +585,6 @@ export function FinancePanel({
                 Movimentos.
               </p>
             </div>
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => {
-                changeArea("transactions");
-                openEditor("transaction");
-              }}
-            >
-              <TaskIcon name="plus" /> Lançamento
-            </button>
           </div>
           <div className="finance-summary-grid">
             <article>
@@ -660,7 +681,7 @@ export function FinancePanel({
                           (category) => category.id === item.categoryId,
                         )?.name ?? "Sem categoria"}
                         {" · "}
-                        {item.occurredOn}
+                        {item.occurredOn.split("-").reverse().join("/")}
                       </small>
                     </span>
                     <strong className={item.direction}>
@@ -673,32 +694,6 @@ export function FinancePanel({
             )}
           </article>
         </section>
-      )}
-      {area === "transactions" && (
-        <>
-          <div className="finance-toolbar">
-            {area === "transactions" && (
-              <div className="parameter-heading">
-                <h3>Lançamentos</h3>
-                {addButton("transaction")}
-              </div>
-            )}
-            <div>
-              <button
-                onClick={() => downloadFinanceExport("json", exportRows)}
-                disabled={!exportRows.length}
-              >
-                Exportar JSON
-              </button>
-              <button
-                onClick={() => downloadFinanceExport("csv", exportRows)}
-                disabled={!exportRows.length}
-              >
-                Exportar CSV
-              </button>
-            </div>
-          </div>
-        </>
       )}
       {area === "parameters" && (
         <section
@@ -713,7 +708,9 @@ export function FinancePanel({
           </div>
           <div className="parameter-grid">
             {activeAccounts.length === 0 ? (
-              <p className="muted">Nenhuma conta cadastrada.</p>
+              <p className="muted finance-empty-state">
+                Nenhuma conta cadastrada.
+              </p>
             ) : (
               activeAccounts.map((account) => (
                 <article key={account.id} className="parameter-card">
@@ -730,7 +727,13 @@ export function FinancePanel({
                   </div>
                   <div className="parameter-actions">
                     <button
-                      disabled={busy || uncertain || proposal !== null}
+                      disabled={
+                        busy ||
+                        uncertain ||
+                        proposal !== null ||
+                        importOpen ||
+                        exportOpen
+                      }
                       type="button"
                       onClick={() =>
                         renameAccount(account.id, account.version, account.name)
@@ -739,7 +742,13 @@ export function FinancePanel({
                       Renomear
                     </button>
                     <button
-                      disabled={busy || uncertain || proposal !== null}
+                      disabled={
+                        busy ||
+                        uncertain ||
+                        proposal !== null ||
+                        importOpen ||
+                        exportOpen
+                      }
                       type="button"
                       className="danger-text"
                       onClick={() =>
@@ -768,7 +777,9 @@ export function FinancePanel({
           </div>
           <div className="parameter-grid">
             {activeCategories.length === 0 ? (
-              <p className="muted">Nenhuma categoria cadastrada.</p>
+              <p className="muted finance-empty-state">
+                Nenhuma categoria cadastrada.
+              </p>
             ) : (
               activeCategories.map((category) => (
                 <article key={category.id} className="parameter-card">
@@ -783,7 +794,13 @@ export function FinancePanel({
                   </div>
                   <div className="parameter-actions">
                     <button
-                      disabled={busy || uncertain || proposal !== null}
+                      disabled={
+                        busy ||
+                        uncertain ||
+                        proposal !== null ||
+                        importOpen ||
+                        exportOpen
+                      }
                       type="button"
                       onClick={() =>
                         renameCategory(
@@ -796,7 +813,13 @@ export function FinancePanel({
                       Renomear
                     </button>
                     <button
-                      disabled={busy || uncertain || proposal !== null}
+                      disabled={
+                        busy ||
+                        uncertain ||
+                        proposal !== null ||
+                        importOpen ||
+                        exportOpen
+                      }
                       type="button"
                       className="danger-text"
                       onClick={() =>
@@ -820,48 +843,84 @@ export function FinancePanel({
         </section>
       )}
       {area === "transactions" && (
-        <div className="finance-list" aria-live="polite">
-          {loading ? (
-            <p>Carregando finanças…</p>
-          ) : data.transactions.length === 0 ? (
-            <p className="muted">Nenhum lançamento visível.</p>
-          ) : (
-            data.transactions.map((item) => (
-              <article key={item.id}>
-                <div>
-                  <strong>{item.description}</strong>
-                  <small>
-                    {item.occurredOn} ·{" "}
-                    {item.visibility === "private"
-                      ? "Privado"
-                      : "Compartilhado"}
-                  </small>
-                </div>
-                <strong className={item.direction}>
-                  {item.direction === "expense" ? "−" : "+"}
-                  {formatMinor(item.amountMinor)}
-                </strong>
-                {item.status === "posted" &&
-                  !item.reversalOfId &&
-                  !reversedTransactionIds.has(item.id) && (
-                    <button
-                      onClick={() => {
-                        setEditTarget({
-                          id: item.id,
-                          version: 0,
-                          name: "",
-                          kind: "reversal",
-                        });
-                        setEditorOpen(true);
-                      }}
-                    >
-                      Estornar
-                    </button>
-                  )}
-              </article>
-            ))
-          )}
-        </div>
+        <section
+          className="finance-transactions sharing-surface"
+          aria-labelledby="finance-transactions-title"
+        >
+          <div className="finance-card-heading">
+            <h3 id="finance-transactions-title">Lançamentos</h3>
+            <div className="finance-export-actions">
+              <button
+                type="button"
+                className="finance-icon-button"
+                aria-label="Importar lançamentos"
+                title="Importar lançamentos"
+                aria-haspopup="dialog"
+                disabled={loading || busy || uncertain || proposal !== null}
+                onClick={() => setImportOpen(true)}
+              >
+                <TaskIcon name="upload" />
+              </button>
+              <button
+                type="button"
+                className="finance-icon-button"
+                aria-label="Exportar lançamentos"
+                title="Exportar lançamentos"
+                aria-haspopup="dialog"
+                disabled={loading || busy || uncertain || !exportRows.length}
+                onClick={() => setExportOpen(true)}
+              >
+                <TaskIcon name="download" />
+              </button>
+            </div>
+          </div>
+          <div className="finance-list" aria-live="polite">
+            {loading ? (
+              <p className="finance-empty-state" role="status">
+                Carregando finanças…
+              </p>
+            ) : data.transactions.length === 0 ? (
+              <p className="muted finance-empty-state">
+                Nenhum lançamento visível.
+              </p>
+            ) : (
+              data.transactions.map((item) => (
+                <article key={item.id}>
+                  <div>
+                    <strong>{item.description}</strong>
+                    <small>
+                      {item.occurredOn.split("-").reverse().join("/")} ·{" "}
+                      {item.visibility === "private"
+                        ? "Privado"
+                        : "Compartilhado"}
+                    </small>
+                  </div>
+                  <strong className={item.direction}>
+                    {item.direction === "expense" ? "−" : "+"}
+                    {formatMinor(item.amountMinor)}
+                  </strong>
+                  {item.status === "posted" &&
+                    !item.reversalOfId &&
+                    !reversedTransactionIds.has(item.id) && (
+                      <button
+                        onClick={() => {
+                          setEditTarget({
+                            id: item.id,
+                            version: 0,
+                            name: "",
+                            kind: "reversal",
+                          });
+                          setEditorOpen(true);
+                        }}
+                      >
+                        Estornar
+                      </button>
+                    )}
+                </article>
+              ))
+            )}
+          </div>
+        </section>
       )}
 
       {area === "planning" && (
@@ -877,7 +936,9 @@ export function FinancePanel({
             {addButton("budget")}
           </div>
           {data.budgets.length === 0 ? (
-            <p className="muted">Nenhum orçamento cadastrado.</p>
+            <p className="muted finance-empty-state">
+              Nenhum orçamento cadastrado.
+            </p>
           ) : (
             data.budgets.map((item) => (
               <div className="finance-planning-row" key={item.id}>
@@ -903,7 +964,9 @@ export function FinancePanel({
             {addButton("recurrence")}
           </div>
           {data.recurrences.length === 0 ? (
-            <p className="muted">Nenhuma recorrência cadastrada.</p>
+            <p className="muted finance-empty-state">
+              Nenhuma recorrência cadastrada.
+            </p>
           ) : (
             data.recurrences.map((item) => (
               <div className="finance-planning-row" key={item.id}>
@@ -925,6 +988,50 @@ export function FinancePanel({
             {addButton("installment")}
           </div>
         </section>
+      )}
+
+      <TaskCardDialog
+        open={active && exportOpen}
+        title="Exportar lançamentos"
+        className="finance-workspace finance-editor"
+        onClose={() => setExportOpen(false)}
+      >
+        <div className="task-dialog-fields">
+          <p>Escolha o formato para baixar os lançamentos visíveis da lista.</p>
+          <div className="task-dialog-actions">
+            <DialogCloseButton>Cancelar</DialogCloseButton>
+            <button
+              type="button"
+              disabled={!exportRows.length}
+              onClick={() => {
+                downloadFinanceExport("json", exportRows);
+                setExportOpen(false);
+              }}
+            >
+              Exportar JSON
+            </button>
+            <button
+              type="button"
+              disabled={!exportRows.length}
+              onClick={() => {
+                downloadFinanceExport("csv", exportRows);
+                setExportOpen(false);
+              }}
+            >
+              Exportar CSV
+            </button>
+          </div>
+        </div>
+      </TaskCardDialog>
+      {importOpen && (
+        <FinanceImportDialog
+          gateway={gateway}
+          accounts={data.accounts}
+          categories={data.categories}
+          active={active}
+          onClose={() => setImportOpen(false)}
+          onCommitted={() => void reload()}
+        />
       )}
       <TaskCardDialog
         open={active && (editorOpen || proposal !== null)}

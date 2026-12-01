@@ -25,3 +25,7 @@ O padrão visual obrigatório é o [design system do Gabio](design-system.md), a
 - Navegação fixa deve reservar espaço no conteúdo e nunca sobrepor ações ou a última linha útil.
 - Estados não podem depender apenas de cor; devem ter texto, forma ou legenda complementar.
 - Toda tela alterada deve ser verificada nos quatro viewports mínimos antes da entrega.
+
+## Modais
+
+Aplicar o padrão de Tarefas registrado no design system a todo módulo. Validar a folha inferior em 360 × 800 antes do modal central no desktop, incluindo área segura, texto ampliado, conteúdo longo, foco e ações sem containers opacos.

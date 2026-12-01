@@ -1,3 +1,4 @@
+import "../dialog-pattern.css";
 import {
   createContext,
   useContext,

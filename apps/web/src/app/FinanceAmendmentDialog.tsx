@@ -1,3 +1,4 @@
+import "../dialog-pattern.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   financeAmendmentCommandSchema,
@@ -234,8 +235,13 @@ export function FinanceAmendmentDialog({
         <h3 id="amendment-title" tabIndex={-1}>
           {proposal ? "Revise antes de confirmar" : title}
         </h3>
-        <button type="button" disabled={busy || uncertain} onClick={close}>
-          Fechar
+        <button
+          type="button"
+          disabled={busy || uncertain}
+          onClick={close}
+          aria-label="Fechar"
+        >
+          ×
         </button>
       </header>
       {notice && (

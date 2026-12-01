@@ -1,3 +1,4 @@
+import "../dialog-pattern.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   splitPreferenceCommandSchema,
@@ -149,8 +150,13 @@ export function FinanceSplitPreferenceDialog({
         <h3 id="split-preference-title" tabIndex={-1}>
           {proposal ? "Revise a divisão padrão" : "Minha divisão padrão"}
         </h3>
-        <button type="button" disabled={busy || uncertain} onClick={close}>
-          Fechar
+        <button
+          type="button"
+          disabled={busy || uncertain}
+          onClick={close}
+          aria-label="Fechar"
+        >
+          ×
         </button>
       </header>
       {notice && <p role="alert">{notice}</p>}

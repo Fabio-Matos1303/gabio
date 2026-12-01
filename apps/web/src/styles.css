@@ -1,6 +1,9 @@
 @import "./motion.css";
 
 :root {
+  --page-title-size: 2rem;
+  --page-title-weight: 650;
+  --page-title-spacing: -0.04em;
   --color-background: #f4f1e8;
   --color-text: #18342a;
   --color-text-muted: #526158;

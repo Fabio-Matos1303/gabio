@@ -205,7 +205,12 @@
 .finance-editor .task-dialog-heading h2 {
   font-size: 20px;
 }
+.finance-workspace .task-dialog-actions {
+  background: transparent;
+}
 .finance-editor .task-dialog-actions {
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  border-top: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -289,4 +294,221 @@
 .finance-workspace .parameter-actions button {
   flex: initial;
   font-weight: 500;
+}
+
+/* Keep the page title and primary action in the same row as Tasks. */
+.finance-page .module-page {
+  padding-top: 16px;
+}
+.finance-workspace .finance-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.finance-workspace.finance-workspace .finance-page-heading h2 {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--page-title-size);
+  font-weight: var(--page-title-weight);
+  letter-spacing: var(--page-title-spacing);
+}
+.finance-workspace .finance-page-heading > div:first-child {
+  margin-right: auto;
+}
+.finance-workspace .sharing-panel:has(> .finance-page-heading) {
+  gap: 12px;
+}
+.finance-workspace .sharing-panel > .finance-page-heading,
+.finance-workspace .sharing-panel > .finance-workspace-nav {
+  margin: 0;
+}
+.finance-workspace .finance-page-heading .primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  font-size: 16px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.finance-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.finance-workspace.finance-workspace .sharing-total {
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Resource sections keep heading, local actions, content and empty state together. */
+.finance-workspace .finance-transactions,
+.finance-workspace .finance-parameters {
+  display: grid;
+  gap: 16px;
+}
+.finance-workspace .finance-transactions .finance-card-heading {
+  flex-wrap: wrap;
+}
+.finance-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.finance-workspace .finance-transactions .finance-list {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.finance-workspace .finance-empty-state {
+  margin: 0;
+  padding-block: 12px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.finance-workspace .finance-list small {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+.finance-transactions .finance-list article {
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid #c9cfc1;
+  border-radius: 0;
+  background: transparent;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.finance-transactions .finance-list article > button {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+@media (min-width: 640px) {
+  .finance-transactions .finance-list article {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .finance-transactions .finance-list article > button {
+    grid-column: auto;
+  }
+}
+
+.finance-workspace :is(.finance-card-heading, .parameter-heading) h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.finance-transactions .finance-list article:last-child {
+  border-bottom: 0;
+}
+
+.finance-workspace .finance-parameters .parameter-grid,
+.finance-workspace .finance-transactions .finance-list {
+  gap: 0;
+}
+
+.finance-import-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.finance-import-rows li {
+  display: grid;
+  gap: 6px;
+  padding: 16px 0;
+  border-bottom: 1px solid #c9cfc1;
+  overflow-wrap: anywhere;
+}
+.finance-import-rows li:last-child {
+  border-bottom: 0;
+}
+.finance-import-rows span {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+.finance-import-dialog .finance-import-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+}
+.finance-import-dialog .finance-import-consent input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 2px 0 0;
+  accent-color: var(--color-accent);
+}
+.finance-import-dialog input::file-selector-button {
+  font: inherit;
+  color: var(--color-text);
+  padding: 8px;
+  border: 1px solid #a9b3a3;
+  border-radius: var(--radius-control);
+  background: var(--glass-fallback);
+  margin-right: 8px;
+}
+
+.finance-import-totals {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.finance-import-totals > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.finance-import-totals dt {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+.finance-import-totals dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.finance-import-dialog .task-dialog-fields > p,
+.finance-import-instructions p {
+  margin: 0;
+  line-height: 1.5;
+}
+.finance-import-dialog .finance-import-template {
+  justify-self: end;
+}
+.finance-import-instructions summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.finance-import-instructions p {
+  margin-top: 12px;
+  color: var(--color-text-muted);
+  font-size: 14px;
 }

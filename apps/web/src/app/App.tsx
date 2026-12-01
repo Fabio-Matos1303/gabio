@@ -1315,7 +1315,9 @@ function Dashboard({
   }
 
   return (
-    <main className={`app-shell${page === "tasks" ? " task-page" : ""}`}>
+    <main
+      className={`app-shell${page === "tasks" ? " task-page" : page === "finance" ? " finance-page" : ""}`}
+    >
       <header className="topbar">
         <a
           className="brand"
@@ -1437,7 +1439,7 @@ function Dashboard({
                 disabled={busy}
               />
             )}
-            <p className="muted">Versão: finance-ui-2026.12.01.1</p>
+            <p className="muted">Versão: finance-ui-2026.12.01.2</p>
           </section>
         </div>
       )}

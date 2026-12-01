@@ -1,3 +1,4 @@
+import "../dialog-pattern.css";
 import {
   useCallback,
   useEffect,
@@ -409,7 +410,7 @@ export function FinanceSharingPanel({
           }}
         />
       )}
-      <header className="section-heading">
+      <header className="section-heading finance-page-heading">
         <h2 id="sharing-title">Finanças</h2>
         <div className="finance-tool-actions">
           {!navigation && (
@@ -637,7 +638,7 @@ export function FinanceSharingPanel({
       )}
       <dialog
         ref={dialog}
-        className="sharing-dialog"
+        className={`sharing-dialog${mode === "detail" && !proposal ? " finance-detail-dialog" : ""}`}
         aria-labelledby="sharing-dialog-title"
         onCancel={(event) => {
           event.preventDefault();
@@ -663,8 +664,9 @@ export function FinanceSharingPanel({
                 type="button"
                 disabled={busy || uncertain}
                 onClick={closeDialog}
+                aria-label="Fechar"
               >
-                Fechar
+                ×
               </button>
             </header>
             {notice && (

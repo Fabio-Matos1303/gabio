@@ -1,3 +1,4 @@
+import "../dialog-pattern.css";
 import {
   useCallback,
   useEffect,
@@ -324,8 +325,25 @@ export function FinancePersonalPanel({
     );
   return (
     <section className="sharing-panel" aria-labelledby="personal-title">
-      <header className="section-heading">
+      <header className="section-heading finance-page-heading">
         <h2 id="personal-title">Finanças</h2>
+        {data && (
+          <button
+            type="button"
+            className="primary-button finance-primary-action"
+            aria-haspopup="dialog"
+            aria-label={
+              data.accounts.length
+                ? "Registrar despesa pessoal"
+                : "Adicionar conta privada"
+            }
+            disabled={busy || mode !== null}
+            onClick={() => open(data.accounts.length ? "expense" : "account")}
+          >
+            <TaskIcon name="plus" />{" "}
+            {data.accounts.length ? "Despesa" : "Conta"}
+          </button>
+        )}
         {!navigation && (
           <button type="button" onClick={onLegacy}>
             Contas e categorias
@@ -376,34 +394,37 @@ export function FinancePersonalPanel({
         <>
           <div className="sharing-summary personal-summary">
             <section className="sharing-surface">
-              <h3>Minhas receitas</h3>
+              <div className="finance-card-heading">
+                <h3>Minhas receitas</h3>
+                <button
+                  type="button"
+                  className="finance-icon-button"
+                  aria-haspopup="dialog"
+                  aria-label={
+                    data.accounts.length
+                      ? "Registrar receita"
+                      : "Criar conta privada"
+                  }
+                  title={
+                    data.accounts.length
+                      ? "Registrar receita"
+                      : "Criar conta privada"
+                  }
+                  disabled={busy || mode !== null}
+                  onClick={() =>
+                    open(data.accounts.length ? "income" : "account")
+                  }
+                >
+                  <TaskIcon name="plus" />
+                </button>
+              </div>
               <p className="sharing-total">{formatMinor(data.incomeMinor)}</p>
-              <button
-                type="button"
-                onClick={() =>
-                  open(data.accounts.length ? "income" : "account")
-                }
-              >
-                {data.accounts.length
-                  ? "Registrar receita"
-                  : "Criar conta privada"}
-              </button>
             </section>
             <section className="sharing-surface">
               <h3>Minhas despesas</h3>
               <p className="sharing-total">{formatMinor(data.expenseMinor)}</p>
               <p>Pessoais: {formatMinor(data.privateExpenseMinor)}</p>
               <p>Minha parte na casa: {formatMinor(data.sharedExpenseMinor)}</p>
-              <button
-                type="button"
-                onClick={() =>
-                  open(data.accounts.length ? "expense" : "account")
-                }
-              >
-                {data.accounts.length
-                  ? "Registrar despesa pessoal"
-                  : "Adicionar conta privada"}
-              </button>
             </section>
             <section className="sharing-surface">
               <h3>Meu resultado do mês</h3>
@@ -520,7 +541,7 @@ export function FinancePersonalPanel({
       )}
       <dialog
         ref={dialog}
-        className="sharing-dialog"
+        className={`sharing-dialog${mode === "detail" && !proposal ? " finance-detail-dialog" : ""}`}
         aria-labelledby="personal-dialog-title"
         onCancel={(event) => {
           event.preventDefault();
@@ -548,8 +569,9 @@ export function FinancePersonalPanel({
                 type="button"
                 disabled={busy || uncertain}
                 onClick={close}
+                aria-label="Fechar"
               >
-                Fechar
+                ×
               </button>
             </header>
             {notice && (

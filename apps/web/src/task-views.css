@@ -813,8 +813,8 @@
   margin-right: auto;
 }
 .tasks-section .section-heading h2 {
-  font-size: 28px;
-  letter-spacing: -0.025em;
+  font-size: var(--page-title-size);
+  letter-spacing: var(--page-title-spacing);
 }
 .task-icon {
   display: block;

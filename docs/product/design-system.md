@@ -48,12 +48,18 @@ Usar espaçamentos de 4, 8, 12, 16, 20, 24 e 32 px. No mobile, começar com marg
 - Preferir nomes diretos: “Início”, “Tarefas”, “Agenda”, “Finanças” e “Ajustes”. Mensagens devem explicar o estado ou a próxima ação, sem slogans.
 - Exemplos e previews usam dados fictícios. A legenda “Dados de exemplo” pertence ao demonstrativo, não à interface autenticada com dados do usuário.
 
+## Cabeçalhos e ações de criação
+
+Usar o cabeçalho de Tarefas como referência: título à esquerda, ação primária de criação com “+” à direita na mesma linha, acima da navegação da página. Os tokens `--page-title-size` (2 rem), `--page-title-weight` (650) e `--page-title-spacing` (-0.04 em) são compartilhados; não recriar títulos mais leves por módulo. A área superior do workspace de gestão usa o mesmo recuo compacto de 16 px de Tarefas.
+
+A posição da ação de criação não muda entre resumo e lista do mesmo recurso. Cadastros com recursos distintos mantêm seu “+” à direita do título da seção correspondente (por exemplo, Contas, Categorias e Receitas). Não duplicar a mesma ação no cabeçalho e no corpo. Textos ampliados e títulos longos podem quebrar linha preservando todas as ações.
+
 ## Containers de seção
 
 - Agrupar cada seção funcional em uma superfície de vidro líquido: resumo, lista de tarefas, agenda e demais seções existentes.
 - Aplicar superfície leitosa, borda fina, cantos arredondados e sombra discreta. Não usar fotos ou manchas de cor atrás dos containers para tornar a transparência visível.
 - Sobre o fundo liso, um efeito sutil é esperado. Evitar refração que distorça texto, brilhos fortes e aparência de objeto 3D.
-- Listas dentro de uma seção usam linhas e divisores leves, sem transformar cada linha em outro card de vidro.
+- Listas dentro de uma seção usam linhas e divisores leves, sem transformar cada linha em outro card de vidro. Título, ações locais, registros e estado vazio pertencem à mesma superfície funcional; não deixar o título e as exportações soltos fora do container da lista.
 - Manter campos, botões e estados claramente identificáveis. Ações principais podem ter fundo verde sólido com texto claro; não tornar todos os controles translúcidos.
 - Usar `backdrop-filter` como aprimoramento progressivo. Se indisponível, ou quando a transparência for reduzida por preferência do usuário, usar a superfície opaca `glass-fallback` sem perder informações ou contraste.
 
@@ -77,6 +83,18 @@ Usar espaçamentos de 4, 8, 12, 16, 20, 24 e 32 px. No mobile, começar com marg
 - Definir estados de carregamento, vazio, erro, foco, seleção e desabilitado com mensagens funcionais. Preservar validações e confirmações existentes.
 - Respeitar `prefers-reduced-motion` e, onde suportado, `prefers-reduced-transparency`. Não depender de animação ou transparência para comunicar estado.
 - Permitir ampliação de texto e quebra de conteúdo sem corte de rótulos ou perda de ações.
+
+## Modais em todo o sistema
+
+O padrão de referência é o modal de detalhes de Tarefas, confirmado pelo usuário em 2026-12-01. Fontes de implementação: `TaskCardDialog.tsx`, `task-creation.css`, `task-details.css` e o estilo comum `dialog-pattern.css`. Não copiar conteúdo, nomes de tarefas ou dados pessoais dos prints para a harness.
+
+- Usar modal nativo na camada superior, superfície de vidro contínua, contorno claro, cantos de 24 px e o mesmo backdrop de Tarefas. Sem retângulo branco atrás das ações, cards internos decorativos ou tratamento visual independente por módulo.
+- Título funcional em sans-serif, fechamento “×” no canto superior direito sem caixa de botão, com nome acessível, foco visível e alvo de 44 × 44 px. Divisores só separam seções funcionais do conteúdo.
+- No mobile compacto, folha inferior limitada à altura visível, com conteúdo rolável e área segura inferior; no desktop, modal centralizado. Formulários usam largura máxima de 600 px; detalhes podem usar 900 px para propriedades e seções, conforme Tarefas. Largura diferente responde ao conteúdo, sem criar outro padrão visual.
+- Ações pertencem à própria superfície, alinhadas à direita e com quebra no mobile; preservar o botão primário verde e os botões secundários do sistema. Evitar padding duplicado entre formulário e rodapé.
+- Novos fluxos reutilizam `TaskCardDialog`. Controladores financeiros existentes podem manter seu ciclo de confirmação, desde que utilizem a mesma apresentação compartilhada. Não perder chave/proposta após timeout, rota ou ocultação para simplificar a UI.
+- Preservar foco dentro do modal, Escape e retorno ao acionador; fechamento e cancelamento respeitam operações em andamento e resultados incertos. Movimento e transparência reduzidos continuam obrigatórios.
+- Validar criação, detalhes, revisão, erro e fechamento nos quatro viewports. A inspeção deve incluir superfície, botão de fechar, área das ações, rolagem e teclado; axe sozinho não valida aderência visual.
 
 ## Movimento
 

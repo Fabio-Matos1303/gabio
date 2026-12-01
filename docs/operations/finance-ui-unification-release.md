@@ -39,3 +39,49 @@ Chrome em contexto anônimo novo abriu `/#financas`, exibiu “Entrar no Gabio�
 O CI pós-merge aprovou a aplicação e o Cloudflare. Sua primeira tentativa de `database-security` falhou antes dos testes ao iniciar o ambiente Docker (`54322` ocupada). A repetição concluiu `supabase start` e `supabase test db` com sucesso. `application` e `database-security` estão aprovados no [CI pós-merge](https://github.com/Fabio-Matos1303/gabio/actions/runs/46638152292).
 
 Este registro final é enviado em commit posterior ao deploy, conforme o fluxo de entrega do projeto.
+
+## Padrão de modais em todo o sistema — versão 2
+
+Em 2026-12-01, o usuário confirmou o modal de detalhes de Tarefas como referência visual para todo o sistema e solicitou reavaliação dos modais financeiros. O padrão foi registrado no `AGENTS.md`, no design system e nas diretrizes responsivas. Os documentos apontam os componentes e estilos de Tarefas como fonte, sem copiar dados pessoais dos prints.
+
+Versão preparada: `finance-ui-2026.12.01.2`. Branch `codex/finance-modal-footer`, a partir da main remota `a202f0b94a2ff0c731e31b1b8000446cf67044b7`, confirmada após fetch.
+
+O estilo comum `dialog-pattern.css` unifica superfície de vidro, backdrop, fechamento “×” sem caixa com alvo de 44 px, ações transparentes alinhadas à direita e entrada responsiva com movimento reduzido. Folha inferior no mobile; formulários centrais de até 600 px e detalhes de até 900 px no desktop. O fundo não rola enquanto um diálogo financeiro está aberto. A correção remove também o padding de rodapé duplicado, preservando a área segura inferior.
+
+Foram revistos cadastros, planejamento, pesquisa, filtros, despesas da casa, acertos, divisão padrão, financeiro pessoal, detalhes, revisões, correções e conciliação de caixa. Os quatro controladores financeiros existentes preservam refs, callbacks e travas de confirmação/resultado incerto; mudam apenas sua apresentação e os nomes acessíveis do fechamento permanecem disponíveis. Não há mudanças de banco, permissões, integrações ou custos.
+
+Validações: 215 testes web em 27 arquivos aprovados, TypeScript web, ESLint, Prettier e build PWA. Revisão independente: 44 testes em seis arquivos, sem bloqueadores (execuções sobrepostas, não somadas). QA sintética de Finanças e Tarefas aprovada em 360 × 800 primeiro, seguida de 768 × 1024, 1366 × 768 e 1920 × 1080; inspeção visual das superfícies, ações e fechamento. Confirmadas geometricamente largura dos detalhes e área de toque do fechamento. Foco/Escape, texto a 200%, ausência de overflow e fallback de transparência reduzida também exercitados.
+
+Axe não reportou violações nas execuções; em Tarefas, algumas verificações de contraste ficaram como `incomplete` no relatório e não equivalem a certificação automática. A QA existente de Tarefas passou a aceitar as serializações CSS `flex-end` e `flow-end`; continua verificando geometricamente o alinhamento real dos botões. Não foram criados testes unitários que espelhem CSS. Sem aparelho físico, leitor de tela real ou autenticação de usuário real em produção.
+
+Publicação suspensa por orientação do usuário em 2026-12-01: acumular a série de ajustes e publicar o conjunto somente após ele indicar o término da revisão. A PR 6 permanece sem integração. Produção verificada ainda em `finance-ui-2026.12.01.1`, main `a202f0b94a2ff0c731e31b1b8000446cf67044b7`. A versão 2 é trabalho preparado e não deve ser declarada publicada.
+
+Exemplo adicional recebido durante a revisão: “Nova despesa da casa”. Conferidos fundo, fechamento, campos e ação principal; ajustados também o estilo dos campos ao de Tarefas e as margens do texto de ajuda no formulário. Incluído no lote sem integração ou publicação.
+
+Ajuste adicional do lote: cabeçalhos financeiros e de Tarefas compartilham os tokens de título medidos no navegador (32 px/650/-0.04 em) e o recuo superior de gestão de 16 px. As ações de criação de lançamento no resumo/lista e de despesa pessoal ficam no cabeçalho; a ação de receita permanece ao lado do seu título de seção, com “+” e nome acessível. Mantidos callbacks e guardas; nenhuma publicação solicitada. Totais financeiros passam a compartilhar peso e tamanho.
+
+Validação desta extensão: 72 testes em quatro arquivos aprovados, TypeScript web e ESLint aprovados; revisão independente com 16 testes sobrepostos e sem bloqueadores. QA financeira completa passou nos quatro viewports. Verificação adicional no App sintético completo comparou posição, família, tamanho, peso e espaçamento dos títulos entre Tarefas e Finanças; resumo e lista mantêm a ação de criação nas mesmas coordenadas. Casa e Meu financeiro também usam o cabeçalho para a despesa; Receita permanece no título da sua seção. Relatório local ignorado: `test-results/finance-sharing/heading-alignment-report.json`. Conferência visual dos quatro tamanhos realizada; não houve publicação.
+
+Ajuste do lote para apresentação de informações: título, exportações, registros e estado vazio de Lançamentos passam a compor uma única superfície, seguindo a organização de Cadastros. Removido o card interno duplicado da lista; padronizados espaçamentos e estados vazios de contas, categorias e planejamento. Callback e seleção de dados da exportação preservados. Adicionada uma linha exclusivamente sintética à prévia para conferir o estado preenchido, além do vazio disponível no App sintético. Publicação continua suspensa.
+
+Validação do agrupamento: 10 testes de FinancePanel e exportação aprovados, TypeScript web e ESLint aprovados. QA de lista vazia e preenchida nos quatro viewports, sem overflow ou violações axe; exportação desabilitada no vazio e disponível com dados sintéticos. Inspeção visual realizada; linhas usam divisores, sem cards internos, e datas na tela usam dd/mm/aaaa sem alterar datas ISO exportadas. Revisão independente do agrupamento confirmou ausência de mudanças nos dados selecionados, exportação, estorno ou confirmação; não executou testes próprios. Artefatos locais ignorados em `test-results/finance-sharing/section-grouping-report.json`. Nenhuma publicação.
+
+## Importação por modelo e ação única de exportação — lote pendente
+
+Solicitação adicional do usuário em 2026-12-01: unificar os botões JSON/CSV num ícone de exportação e oferecer importação por modelo. Implementado ícone com escolha explícita do formato e ícone de importação, com modelo CSV somente de cabeçalho, sem registros de exemplo. Modelo, limites e protocolo constam no [ADR 025](../architecture/decisions/025-reviewed-finance-csv-import.md).
+
+O cliente valida até 50 registros/256 KiB, valores exatos em centavos, datas e categorias. Conta é escolhida no aplicativo; visibilidade vem da conta. Nenhum registro é confirmado ao selecionar o arquivo: todas as propostas são revisadas antes do consentimento e da confirmação sequencial. Referências geram IDs estáveis por conta; o receipt existente é escopado ao usuário. A interface explicita que contas compartilhadas devem ter um responsável pela importação do mesmo arquivo, sem prometer deduplicação entre moradores.
+
+Testes novos exercitaram leitura/limites do CSV, moeda/datas/categorias, consentimento, IDs estáveis, reimportação, resposta divergente, expiração, conexão offline, clique duplo, confirmação parcial e troca de rota/hash. A revisão independente estática final confirmou resolução da trava de navegação e manutenção da proposta incerta; não executou novamente os testes nem a validação local real.
+
+A API local real foi exercitada apenas com o usuário e a residência sintéticos de desenvolvimento: dois registros de exemplo privados foram criados; a mesma importação retornou replay sem novas cópias (contagem 0 → 2, flags false/false/true/true). Conteúdo alterado com a mesma referência foi rejeitado e a contagem permaneceu 2. Os dois registros sintéticos permanecem na base local. Não houve leitura ou escrita em dados financeiros de produção, nova migration ou mudança de permissões.
+
+QA browser: exportação por um ícone com escolha CSV/JSON; download do modelo só com cabeçalho; arquivo inválido rejeitado; revisão, consentimento, confirmação e replay nos quatro viewports. Nenhuma cópia adicional na reimportação e nenhuma violação axe nos estados exercitados. Artefatos sintéticos locais em `test-results/finance-import`.
+
+Publicação continua suspensa. Os ajustes locais posteriores ao commit `d642e1a` ainda precisam ser agrupados, enviados e refletidos no título/descrição final da PR 6 quando o usuário encerrar a revisão. Não integrar a PR nem publicar sem essa indicação.
+
+Validação final deste ajuste: 238 testes web em 29 arquivos aprovados, incluindo 23 testes novos em dois arquivos (contagens sobrepostas). ESLint do repositório, TypeScript web, Prettier, diff sem erros de whitespace e build PWA aprovados. O build mantém o aviso de bundle JavaScript acima de 500 kB. A QA da importação foi repetida após compactar as instruções do modelo em um disclosure: quatro viewports aprovados e zero violações axe nos estados exercitados; o mobile compacto foi inspecionado visualmente com ações acessíveis no rodapé. Não houve publicação, teste em aparelho físico ou leitor de tela real.
+
+## Autorização de publicação do conjunto
+
+Em 2026-12-01, após a série de ajustes, o usuário solicitou explicitamente subir para produção. A suspensão anterior foi encerrada. Publicar o conjunto da versão finance-ui-2026.12.01.2, incluindo padronização de modais, tipografia, ações e listas, exportação por ícone e importação CSV revisada. Fetch confirmou origin/main ainda em a202f0b94a2ff0c731e31b1b8000446cf67044b7, base da cópia isolada. Verificações de produção e commit final de entrega serão registrados após o deploy.

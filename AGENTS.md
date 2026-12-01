@@ -32,3 +32,5 @@ Interface e mensagens para o usuário devem usar português brasileiro. Código,
 - Não inclua frases de efeito, imagens de fundo ou decoração sem função. Preserve a legibilidade, a acessibilidade e o escopo funcional de cada modo do produto.
 - O design system é a fonte de verdade visual; telas novas e alterações em telas existentes devem seguir seus componentes e critérios de aceite. A imagem é uma referência estética, não autorização para criar funcionalidades.
 - Antes da entrega de uma interface, verifique os critérios do design system e os quatro viewports das diretrizes responsivas; informe o que foi efetivamente validado.
+
+- Modais em todo o sistema seguem o padrão de Tarefas descrito em `docs/product/design-system.md`: reutilize `TaskCardDialog` e `dialog-pattern.css`, sem rodapés opacos, caixas extras de ações ou variantes visuais por módulo. Preserve as travas de confirmação financeira ao adequar controladores existentes.
