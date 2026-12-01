@@ -85,3 +85,15 @@ Validação final deste ajuste: 238 testes web em 29 arquivos aprovados, incluin
 ## Autorização de publicação do conjunto
 
 Em 2026-12-01, após a série de ajustes, o usuário solicitou explicitamente subir para produção. A suspensão anterior foi encerrada. Publicar o conjunto da versão finance-ui-2026.12.01.2, incluindo padronização de modais, tipografia, ações e listas, exportação por ícone e importação CSV revisada. Fetch confirmou origin/main ainda em a202f0b94a2ff0c731e31b1b8000446cf67044b7, base da cópia isolada. Verificações de produção e commit final de entrega serão registrados após o deploy.
+
+## Publicação verificada da versão 2
+
+Publicação autorizada e realizada em 2026-12-01. A [PR 6](https://github.com/Fabio-Matos1303/gabio/pull/6) foi integrada após aprovação de application, database-security e Workers Builds: gabio para o commit c319f9e5654a86b4eda9a72b041cd60730a7baf7. [CI da PR](https://github.com/Fabio-Matos1303/gabio/actions/runs/46668945557). Supabase Preview foi dispensado na PR.
+
+Commit da aplicação publicado em main: 4010563e56317d8bc492a8cdb356689e2bc7a4a4. Cloudflare e Supabase Preview concluíram com sucesso. [CI pós-integração](https://github.com/Fabio-Matos1303/gabio/actions/runs/46669414483): application aprovado; database-security aprovado após repetir a inicialização do ambiente isolado. A primeira tentativa falhou antes dos testes por limite de download do registry e conflito na porta 54322; nenhuma migration ou permissão foi alterada para contornar a falha.
+
+URL verificada: https://gabio.fabiosmo123.workers.dev/#financas. A resposta pública de /version.json confirmou finance-ui-2026.12.01.2, escopo household-personal-finance. HTTP 200 confirmado em /, /version.json, /manifest.webmanifest, /sw.js, /registerSW.js, /assets/index-CRuLlW9O.js e /assets/index-Bd638Glr.css. O bundle publicado contém a versão nova, ações de importar/exportar e list_tasks_page_v4 preservada.
+
+Chrome em contexto anônimo novo, viewport 360 × 800: a rota financeira exibiu Entrar no Gabio e registrou zero erros de página. A checagem inicial tentou o Chromium empacotado indisponível e foi repetida com o Chrome instalado, com sucesso. Não houve autenticação com conta real nem gravação financeira em produção. Fluxos financeiros foram validados previamente com dados sintéticos locais, incluindo revisão, confirmação e replay da importação; os quatro viewports e as limitações de acessibilidade estão registrados acima.
+
+A cópia isolada avançou por fast-forward para o commit integrado; a árvore original foi preservada. Este registro final será enviado em commit posterior ao deploy, sem alterações adicionais de aplicação.
