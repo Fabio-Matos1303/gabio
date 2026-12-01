@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { useState, useEffect } from "react";
 import { HomeInsights } from "../../apps/web/src/app/HomeInsights";
 import { useKeyboardViewport } from "../../apps/web/src/app/use-keyboard-viewport";
-import { FinanceSharingPanel } from "../../apps/web/src/app/FinanceSharingPanel";
+import { FinancePanel } from "../../apps/web/src/app/FinancePanel";
 import { FinanceBackupControl } from "../../apps/web/src/app/FinanceBackupControl";
 import { BottomNavigation } from "../../apps/web/src/app/BottomNavigation";
 import { allocateSharedExpense } from "@gabio/domain";
@@ -285,6 +285,31 @@ const gateway = {
       categories: [],
     };
   },
+  loadFinance: async () => ({
+    accounts: [
+      {
+        id: "55000000-0000-4000-8000-000000000001",
+        name: "Conta de exemplo",
+        accountType: "checking",
+        visibility: "private",
+        isArchived: false,
+        version: 1,
+      },
+    ],
+    categories: [
+      {
+        id: "33000000-0000-4000-8000-000000000001",
+        name: "Mercado",
+        kind: "expense",
+        visibility: "household",
+        isArchived: false,
+        version: 1,
+      },
+    ],
+    transactions: [],
+    budgets: [],
+    recurrences: [],
+  }),
   prepareFinanceCommand: async (command: FinanceGatewayCommand) => ({
     proposalId: crypto.randomUUID(),
     commandId: command.commandId,
@@ -473,7 +498,7 @@ function FinancePreview() {
     <main className="app-shell">
       <p>Dados de exemplo</p>
       {page === "finance" ? (
-        <FinanceSharingPanel gateway={gateway} onLegacy={() => undefined} />
+        <FinancePanel gateway={gateway} />
       ) : page === "settings" ? (
         <>
           <h2>Ajustes</h2>

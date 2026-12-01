@@ -1031,9 +1031,12 @@ describe("App", () => {
     render(<App gateway={gateway} />);
     fireEvent.click(await screen.findByRole("link", { name: "Finanças" }));
     expect(
-      await screen.findByRole("heading", { name: "O que merece sua atenção" }),
+      await screen.findByRole("heading", { name: "Resumo das contas" }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Lançamentos" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Novo lançamento" }),
+    );
     await screen.findByRole("option", { name: "Conta casa" });
     fireEvent.change(await screen.findByLabelText("Conta"), {
       target: { value: "50000000-0000-4000-8000-000000000010" },
@@ -1365,7 +1368,7 @@ describe("released finance edition", () => {
     window.history.replaceState({}, "", "/#financas");
     render(<App gateway={gatewayWith()} />);
     expect(
-      await screen.findByRole("heading", { name: "Gestão financeira" }),
+      await screen.findByRole("heading", { name: "Finanças" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Finanças" })).toHaveAttribute(
       "aria-current",

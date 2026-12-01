@@ -23,6 +23,8 @@ const { URL } = require("node:url");
         reducedMotion: "reduce",
       });
       const page = await context.newPage();
+      // Synthetic fixture dates stay deterministic across calendar months.
+      await page.clock.setFixedTime(new Date("2026-11-28T12:00:00Z"));
       if (width === 360)
         await page.addInitScript(() => {
           const viewport = Object.assign(new window.EventTarget(), {
@@ -54,6 +56,107 @@ const { URL } = require("node:url");
         ),
         `${width}: page overflow`,
       );
+      await page.addScriptTag({ content: axe.source });
+      const auditWorkspace = async (name) => {
+        const result = await page.evaluate(() =>
+          window.axe.run(document, {
+            runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] },
+          }),
+        );
+        assert.deepEqual(
+          result.violations.map((v) => ({
+            id: v.id,
+            targets: v.nodes.map((n) => n.target),
+          })),
+          [],
+          `${width}: ${name} accessibility`,
+        );
+      };
+      const financialNavigation = page.getByRole("navigation", {
+        name: "Seções financeiras",
+      });
+      await financialNavigation
+        .getByRole("button", { name: "Cadastros", exact: true })
+        .click();
+      await page.getByText("Conta de exemplo", { exact: true }).waitFor();
+      assert.equal(await page.getByLabel("Nome", { exact: true }).count(), 0);
+      for (const title of ["Nova conta", "Nova categoria"]) {
+        const trigger = page.getByRole("button", { name: title, exact: true });
+        await trigger.click();
+        const editor = page.getByRole("dialog", { name: title, exact: true });
+        await editor.waitFor();
+        await editor
+          .getByLabel("Nome", { exact: true })
+          .fill("Cadastro sintético");
+        assert(
+          await editor.evaluate((el) =>
+            window
+              .getComputedStyle(el.querySelector("h2"))
+              .fontFamily.includes("Segoe UI"),
+          ),
+        );
+        await page.screenshot({
+          path: `test-results/finance-sharing/${width}-${title === "Nova conta" ? "account" : "category"}.png`,
+          fullPage: true,
+        });
+        await auditWorkspace(title);
+        await page.keyboard.press("Escape");
+        await editor.waitFor({ state: "hidden" });
+        assert(
+          await trigger.evaluate((el) => el === document.activeElement),
+          `${width}: editor focus return`,
+        );
+      }
+      await auditWorkspace("Cadastros");
+      await page.screenshot({
+        path: `test-results/finance-sharing/${width}-parameters.png`,
+        fullPage: true,
+      });
+      await financialNavigation
+        .getByRole("button", { name: "Planejamento", exact: true })
+        .click();
+      for (const title of [
+        "Novo orçamento",
+        "Nova recorrência",
+        "Novo parcelamento",
+      ]) {
+        await page.getByRole("button", { name: title, exact: true }).click();
+        const editor = page.getByRole("dialog", { name: title, exact: true });
+        await editor.waitFor();
+        assert(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+          `${width}: planning editor overflow`,
+        );
+        await auditWorkspace(title);
+        await page.keyboard.press("Escape");
+        await editor.waitFor({ state: "hidden" });
+      }
+      await financialNavigation
+        .getByRole("button", { name: "Resumo de contas", exact: true })
+        .click();
+      await page.getByRole("heading", { name: "Resumo das contas" }).waitFor();
+      await auditWorkspace("Resumo de contas");
+      await page.screenshot({
+        path: `test-results/finance-sharing/${width}-account-summary.png`,
+        fullPage: true,
+      });
+      assert(
+        await page
+          .locator(".finance-summary-grid strong")
+          .first()
+          .evaluate((el) =>
+            window.getComputedStyle(el).fontFamily.includes("Segoe UI"),
+          ),
+      );
+      await financialNavigation
+        .getByRole("button", { name: "Finanças", exact: true })
+        .click();
+      await page
+        .getByRole("heading", { name: "Despesas da casa no mês" })
+        .waitFor();
+
       await page.addScriptTag({ content: axe.source });
       assert.equal(
         await page
@@ -269,6 +372,7 @@ const { URL } = require("node:url");
       await page
         .getByRole("heading", { name: "Meu resultado do mês" })
         .waitFor();
+      await page.getByLabel("Mês", { exact: true }).fill("2026-11");
       await page.getByText("R$ 610,00", { exact: true }).waitFor();
       assert(
         await page.evaluate(
@@ -320,8 +424,9 @@ const { URL } = require("node:url");
           () =>
             window.matchMedia("(prefers-reduced-transparency: reduce)")
               .matches &&
-            window.getComputedStyle(document.querySelector(".sharing-surface"))
-              .backdropFilter === "none",
+            window.window.getComputedStyle(
+              document.querySelector(".sharing-surface"),
+            ).backdropFilter === "none",
         ),
         `${width}: reduced transparency fallback`,
       );
@@ -510,6 +615,8 @@ const { URL } = require("node:url");
         width,
         height,
         overview: "passed",
+        workspaceNavigation:
+          "visible; account/category and three planning modals passed",
         review: "passed",
         settlement: "passed",
         personal: "passed",
