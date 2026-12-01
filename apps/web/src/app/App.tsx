@@ -1,3 +1,4 @@
+import { FinanceBackupControl } from "./FinanceBackupControl.js";
 import { TaskIcon } from "./TaskIcon.js";
 import { useKeyboardViewport } from "./use-keyboard-viewport.js";
 import { taskPriorityLabels } from "../lib/task-priority.js";
@@ -56,8 +57,7 @@ import {
 
 type AppProps = { gateway?: AppGateway };
 type Notice = { kind: "success" | "error"; text: string } | null;
-const isTaskMvp = () =>
-  !import.meta.env.DEV || import.meta.env.VITE_TASKS_MVP !== "false";
+const isTaskMvp = () => import.meta.env.VITE_TASKS_MVP !== "false";
 type DashboardPage = "home" | "tasks" | "finance" | "settings";
 
 function dashboardPageFromHash(hash: string): DashboardPage {
@@ -1360,7 +1360,7 @@ function Dashboard({
               <p className="home-date">{today}</p>
             </div>
           </section>
-          <HomeInsights gateway={gateway} />
+          <HomeInsights gateway={gateway} active={page === "home"} />
           <HomeCalendar gateway={gateway} />
         </div>
       )}
@@ -1371,7 +1371,7 @@ function Dashboard({
       )}
       {visitedPages.has("finance") && (
         <div className="module-page" hidden={page !== "finance"}>
-          <FinancePanel gateway={gateway} />
+          <FinancePanel gateway={gateway} active={page === "finance"} />
         </div>
       )}
       {visitedPages.has("settings") && (
@@ -1427,8 +1427,17 @@ function Dashboard({
             {import.meta.env.VITE_GOOGLE_CALENDAR_ENABLED !== "false" && (
               <GoogleCalendarSettings gateway={gateway} />
             )}
-            {!taskMvp && <TelegramSettings gateway={gateway} />}
-            <p className="muted">Versão: task-phase-order-2026.11.03.1</p>
+            {!taskMvp && import.meta.env.VITE_TELEGRAM_ENABLED !== "false" && (
+              <TelegramSettings gateway={gateway} />
+            )}
+            {!taskMvp && (
+              <FinanceBackupControl
+                gateway={gateway}
+                active={page === "settings"}
+                disabled={busy}
+              />
+            )}
+            <p className="muted">Versão: finance-2026.11.30.1</p>
           </section>
         </div>
       )}

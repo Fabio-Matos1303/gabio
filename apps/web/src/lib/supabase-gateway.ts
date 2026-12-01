@@ -1,3 +1,38 @@
+import {
+  householdFinanceQuerySchema,
+  householdFinanceOverviewSchema,
+  splitPreferenceSchema,
+  splitPreferenceCommandSchema,
+  splitPreferenceProposalSchema,
+  splitPreferenceReceiptSchema,
+  type HouseholdFinanceQuery,
+  type SplitPreferenceCommand,
+  sharedFinanceBackupSchema,
+  financeAmendmentCommandSchema,
+  financeAmendmentProposalSchema,
+  financeAmendmentReceiptSchema,
+  financeCashLinkSchema,
+  financeCashOverviewSchema,
+  financeCashQuerySchema,
+  type FinanceAmendmentCommand,
+  type FinanceCashQuery,
+} from "@gabio/contracts";
+import {
+  personalFinanceQuerySchema,
+  personalFinanceOverviewSchema,
+  type PersonalFinanceQuery,
+} from "@gabio/contracts";
+import {
+  sharingCommandSchema,
+  sharingConfirmationSchema,
+  sharingOverviewSchema,
+  sharingProposalSchema,
+  sharingQuerySchema,
+  sharingReceiptSchema,
+  type SharingCommand,
+  type SharingConfirmation,
+  type SharingQuery,
+} from "@gabio/contracts";
 import { googleReadingPermissionSchema } from "./google-calendar.js";
 import {
   googleExportStatusSchema,
@@ -726,6 +761,202 @@ export class SupabaseGateway implements AppGateway {
     } catch {
       throw friendlyError();
     }
+  }
+
+  async readFinanceSharing(query: SharingQuery) {
+    const { data, error } = await this.configuredClient().rpc(
+      "read_finance_sharing",
+      { query: sharingQuerySchema.parse(query) },
+    );
+    if (error)
+      throw new GatewayError(
+        "Não foi possível carregar as despesas compartilhadas. Tente novamente.",
+      );
+    return sharingOverviewSchema.parse(data);
+  }
+
+  async readFinanceHousehold(query: HouseholdFinanceQuery) {
+    const { data, error } = await this.configuredClient().rpc(
+      "read_finance_household",
+      { query: householdFinanceQuerySchema.parse(query) },
+    );
+    if (error)
+      throw new GatewayError(
+        error.code === "40001"
+          ? "O histórico mudou. Atualize a lista."
+          : "Não foi possível consultar os lançamentos.",
+        error.code === "40001" ? "conflict" : "generic",
+      );
+    return householdFinanceOverviewSchema.parse(data);
+  }
+  async readOwnSplitPreference() {
+    const { data, error } = await this.configuredClient().rpc(
+      "read_own_finance_split_preference",
+    );
+    if (error)
+      throw new GatewayError("Não foi possível carregar sua divisão padrão.");
+    return splitPreferenceSchema.parse(data);
+  }
+  async prepareSplitPreference(command: SplitPreferenceCommand) {
+    const { data, error } = await this.configuredClient().rpc(
+      "prepare_finance_split_preference",
+      { command: splitPreferenceCommandSchema.parse(command) },
+    );
+    if (error)
+      throw new GatewayError(
+        "Não foi possível revisar a divisão padrão. Atualize e tente novamente.",
+        error.code === "40001" ? "conflict" : "generic",
+      );
+    return splitPreferenceProposalSchema.parse(data);
+  }
+  async confirmSplitPreference(confirmation: SharingConfirmation) {
+    const p = sharingConfirmationSchema.parse(confirmation);
+    const { data, error } = await this.configuredClient().rpc(
+      "confirm_finance_split_preference",
+      {
+        command_id: p.commandId,
+        proposal_id: p.proposalId,
+        confirmation_hash: p.confirmationHash,
+      },
+    );
+    if (error)
+      throw new GatewayError(
+        "Não foi possível verificar a divisão padrão. Verifique a mesma confirmação novamente.",
+        error.code === "40001" ||
+          error.code === "42501" ||
+          error.message === "proposal_expired"
+          ? "conflict"
+          : "generic",
+      );
+    return splitPreferenceReceiptSchema.parse(data);
+  }
+
+  async exportSharedFinance() {
+    const { data, error } = await this.configuredClient().rpc(
+      "export_shared_finance",
+    );
+    if (error)
+      throw new GatewayError(
+        error.code === "54000"
+          ? "O histórico excede o limite de exportação. Solicite um backup operacional."
+          : "Não foi possível exportar o financeiro da casa. Tente novamente.",
+      );
+    return sharedFinanceBackupSchema.parse(data);
+  }
+
+  async prepareFinanceSharing(command: SharingCommand) {
+    const { data, error } = await this.configuredClient().rpc(
+      "prepare_finance_sharing",
+      { command: sharingCommandSchema.parse(command) },
+    );
+    if (error)
+      throw new GatewayError(
+        error.code === "40001"
+          ? "O saldo mudou. Atualize e revise novamente."
+          : "Não foi possível preparar a operação. Confira os dados e tente novamente.",
+        error.code === "40001" ? "conflict" : "generic",
+      );
+    return sharingProposalSchema.parse(data);
+  }
+
+  async confirmFinanceSharing(confirmation: SharingConfirmation) {
+    const parsed = sharingConfirmationSchema.parse(confirmation);
+    const { data, error } = await this.configuredClient().rpc(
+      "confirm_finance_sharing",
+      {
+        command_id: parsed.commandId,
+        proposal_id: parsed.proposalId,
+        confirmation_hash: parsed.confirmationHash,
+      },
+    );
+    if (error) {
+      if (
+        error.code === "40001" ||
+        error.message === "proposal_expired" ||
+        error.code === "42501"
+      )
+        throw new GatewayError(
+          "A revisão venceu ou os dados mudaram. Atualize e revise novamente.",
+          "conflict",
+        );
+      throw new GatewayError(
+        "Não foi possível verificar a confirmação. Tente verificar novamente.",
+      );
+    }
+    return sharingReceiptSchema.parse(data);
+  }
+
+  async readFinanceCash(query: FinanceCashQuery) {
+    const { data, error } = await this.configuredClient().rpc(
+      "read_finance_cash",
+      { query: financeCashQuerySchema.parse(query) },
+    );
+    if (error)
+      throw new GatewayError(
+        "Não foi possível carregar os movimentos das contas.",
+      );
+    return financeCashOverviewSchema.parse(data);
+  }
+  async readFinanceCashLink(eventId: string) {
+    const { data, error } = await this.configuredClient().rpc(
+      "read_finance_cash_link",
+      { event_id: z.string().uuid().parse(eventId) },
+    );
+    if (error)
+      throw new GatewayError(
+        "Não foi possível consultar o registro de pagamento.",
+      );
+    return financeCashLinkSchema.parse(data);
+  }
+  async prepareFinanceAmendment(command: FinanceAmendmentCommand) {
+    const { data, error } = await this.configuredClient().rpc(
+      "prepare_finance_amendment",
+      { command: financeAmendmentCommandSchema.parse(command) },
+    );
+    if (error)
+      throw new GatewayError(
+        "Não foi possível preparar a operação. Atualize os dados e confira os campos.",
+        error.code === "40001" ? "conflict" : "generic",
+      );
+    return financeAmendmentProposalSchema.parse(data);
+  }
+  async confirmFinanceAmendment(confirmation: SharingConfirmation) {
+    const parsed = sharingConfirmationSchema.parse(confirmation);
+    const { data, error } = await this.configuredClient().rpc(
+      "confirm_finance_amendment",
+      {
+        command_id: parsed.commandId,
+        proposal_id: parsed.proposalId,
+        confirmation_hash: parsed.confirmationHash,
+      },
+    );
+    if (error) {
+      if (
+        error.code === "40001" ||
+        error.code === "42501" ||
+        error.message === "proposal_expired"
+      )
+        throw new GatewayError(
+          "A revisão venceu ou os dados mudaram. Revise novamente.",
+          "conflict",
+        );
+      throw new GatewayError(
+        "Não foi possível verificar a confirmação. Verifique a mesma operação novamente.",
+      );
+    }
+    return financeAmendmentReceiptSchema.parse(data);
+  }
+
+  async readPersonalFinance(query: PersonalFinanceQuery) {
+    const { data, error } = await this.configuredClient().rpc(
+      "read_personal_finance",
+      { query: personalFinanceQuerySchema.parse(query) },
+    );
+    if (error)
+      throw new GatewayError(
+        "Não foi possível carregar seu financeiro. Tente novamente.",
+      );
+    return personalFinanceOverviewSchema.parse(data);
   }
 
   async confirmFinanceCommand(confirmation: FinanceCommandConfirmation) {

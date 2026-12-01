@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
   AppGateway,
@@ -777,10 +777,10 @@ describe("App", () => {
   });
 
   it.each(["#inicio", "#financas", "#tarefas"])(
-    "keeps production on the task board at %s even with unfinished modules enabled",
+    "keeps production in the task edition at %s when explicitly selected",
     async (hash) => {
       vi.stubEnv("DEV", false);
-      vi.stubEnv("VITE_TASKS_MVP", "false");
+      vi.stubEnv("VITE_TASKS_MVP", "true");
       vi.stubEnv("VITE_GOOGLE_CALENDAR_ENABLED", "true");
       window.history.replaceState({}, "", `/${hash}`);
       render(<App gateway={gatewayWith()} />);
@@ -1314,5 +1314,68 @@ describe("App", () => {
         user_metadata: { display_name: "" },
       } as never),
     ).toBeNull();
+  });
+});
+
+describe("financial backup in settings", () => {
+  beforeEach(() => {
+    vi.stubEnv("DEV", true);
+    vi.stubEnv("VITE_TASKS_MVP", "false");
+    localStorage.clear();
+    window.history.replaceState({}, "", "/#configuracoes");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+  it("offers shared backup only in the settings route without exporting automatically", async () => {
+    const exportSharedFinance = vi.fn();
+    render(<App gateway={{ ...gatewayWith(), exportSharedFinance }} />);
+    await screen.findByRole("heading", { name: "Backup da casa" });
+    expect(
+      screen.getByRole("button", { name: "Baixar backup compartilhado" }),
+    ).toBeEnabled();
+    expect(exportSharedFinance).not.toHaveBeenCalled();
+    await act(async () => {
+      window.location.hash = "financas";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "Backup da casa" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(exportSharedFinance).not.toHaveBeenCalled();
+  });
+  it("keeps financial backup hidden in tasks-only mode", async () => {
+    vi.stubEnv("VITE_TASKS_MVP", "true");
+    render(
+      <App gateway={{ ...gatewayWith(), exportSharedFinance: vi.fn() }} />,
+    );
+    await screen.findByText("1 de 2 membros");
+    expect(
+      screen.queryByRole("heading", { name: "Backup da casa" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("released finance edition", () => {
+  it("enables finance in a production build explicitly configured for the full edition", async () => {
+    vi.stubEnv("DEV", false);
+    vi.stubEnv("VITE_TASKS_MVP", "false");
+    vi.stubEnv("VITE_TELEGRAM_ENABLED", "false");
+    localStorage.clear();
+    window.history.replaceState({}, "", "/#financas");
+    render(<App gateway={gatewayWith()} />);
+    expect(
+      await screen.findByRole("heading", { name: "Gestão financeira" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Finanças" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Ajustes" }));
+    await screen.findByLabelText("Nome de exibição");
+    expect(
+      screen.queryByRole("button", { name: "Conectar Telegram" }),
+    ).not.toBeInTheDocument();
+    vi.unstubAllEnvs();
   });
 });

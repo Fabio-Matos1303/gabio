@@ -1,0 +1,58 @@
+[
+  {
+    "developmentFile": "20261128224213_household_finance_sharing.sql",
+    "file": "20261201005854_household_finance_sharing.sql",
+    "version": "20261201005854",
+    "name": "household_finance_sharing",
+    "sha256": "37e826fd800dcc09564d22612e2d5eb83819bb9d6d4ffbd28771a5010c375487"
+  },
+  {
+    "developmentFile": "20261128232336_personal_finance_overview.sql",
+    "file": "20261201005855_personal_finance_overview.sql",
+    "version": "20261201005855",
+    "name": "personal_finance_overview",
+    "sha256": "aaa94753487da6519861f98f9ec8990b343dfdfe93ba2636c1253b483ea2cf23"
+  },
+  {
+    "developmentFile": "20261128233855_finance_household_dates.sql",
+    "file": "20261201005857_finance_household_dates.sql",
+    "version": "20261201005857",
+    "name": "finance_household_dates",
+    "sha256": "0bb5323a7c01f49f2768345dd1c6cc348a98658b021399f5ccd17114c0cb2092"
+  },
+  {
+    "developmentFile": "20261129002742_finance_amendments_and_cash.sql",
+    "file": "20261201005858_finance_amendments_and_cash.sql",
+    "version": "20261201005858",
+    "name": "finance_amendments_and_cash",
+    "sha256": "e974debdeb8121a6096fd7c791f3470c792c205abf4f1f2361077070aacab84e"
+  },
+  {
+    "developmentFile": "20261129003335_finance_cash_invariants.sql",
+    "file": "20261201005900_finance_cash_invariants.sql",
+    "version": "20261201005900",
+    "name": "finance_cash_invariants",
+    "sha256": "8b1f2850ec3c3e3e370c8a6abef225182b997876d61e9a542e0bf5398db2de3e"
+  },
+  {
+    "developmentFile": "20261130190151_finance_shared_backup.sql",
+    "file": "20261201005902_finance_shared_backup.sql",
+    "version": "20261201005902",
+    "name": "finance_shared_backup",
+    "sha256": "99fffdfaec56935d7b5ea50342d2c21359d732bde352aba1a407aa27da65dbde"
+  },
+  {
+    "developmentFile": "20261130191840_finance_household_queries_and_preferences.sql",
+    "file": "20261201005904_finance_household_queries_and_preferences.sql",
+    "version": "20261201005904",
+    "name": "finance_household_queries_and_preferences",
+    "sha256": "2349892164f656a9e5491325a41ba16fc56ea0d540eaec7e754cd92e3c141535"
+  },
+  {
+    "developmentFile": "20261130192622_finance_preference_proposal_limit.sql",
+    "file": "20261201005906_finance_preference_proposal_limit.sql",
+    "version": "20261201005906",
+    "name": "finance_preference_proposal_limit",
+    "sha256": "51be5eb595c0018ff1a7baf1302464761dcdafc0a370c280029f990a8f9aa65b"
+  }
+]

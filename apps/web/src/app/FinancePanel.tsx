@@ -1,3 +1,4 @@
+import { FinanceSharingPanel } from "./FinanceSharingPanel.js";
 import {
   financeGatewayCommandSchema,
   type FinanceCommandProposal,
@@ -12,29 +13,24 @@ import {
 } from "react";
 import type { AppGateway, FinanceSnapshot } from "../lib/app-gateway.js";
 import { downloadFinanceExport } from "../lib/finance-export.js";
+import {
+  formatMinor,
+  monthKeyInHouseholdTimezone,
+} from "../lib/finance-format.js";
+export {
+  formatMinor,
+  monthKeyInHouseholdTimezone,
+} from "../lib/finance-format.js";
 
 type Notice = { kind: "success" | "error"; text: string } | null;
-type FinanceArea = "overview" | "transactions" | "parameters" | "planning";
+type FinanceArea =
+  "overview" | "transactions" | "parameters" | "planning" | "shared";
 const empty: FinanceSnapshot = {
   accounts: [],
   categories: [],
   transactions: [],
   budgets: [],
   recurrences: [],
-};
-export const formatMinor = (value: bigint | number | string) => {
-  const minor = BigInt(value);
-  const negative = minor < 0n;
-  const absolute = negative ? -minor : minor;
-  return `${negative ? "−" : ""}R$ ${(absolute / 100n).toLocaleString("pt-BR")},${String(absolute % 100n).padStart(2, "0")}`;
-};
-export const monthKeyInHouseholdTimezone = (date: Date) => {
-  const parts = new Intl.DateTimeFormat("pt-BR", {
-    timeZone: "America/Bahia",
-    year: "numeric",
-    month: "2-digit",
-  }).formatToParts(date);
-  return `${parts.find((part) => part.type === "year")?.value}-${parts.find((part) => part.type === "month")?.value}`;
 };
 const cents = (value: FormDataEntryValue | null) =>
   Math.round(Number(String(value).replace(",", ".")) * 100);
@@ -69,14 +65,28 @@ const categoryKindLabels: Record<string, string> = {
   both: "Receita e despesa",
 };
 
-export function FinancePanel({ gateway }: { gateway: AppGateway }) {
+export function FinancePanel({
+  gateway,
+  active = true,
+}: {
+  gateway: AppGateway;
+  active?: boolean;
+}) {
   const [data, setData] = useState(empty);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<Notice>(null);
-  const [area, setArea] = useState<FinanceArea>("overview");
+  const sharingEnabled = Boolean(
+    gateway.readFinanceSharing &&
+    gateway.prepareFinanceSharing &&
+    gateway.confirmFinanceSharing,
+  );
+  const [area, setArea] = useState<FinanceArea>(
+    sharingEnabled ? "shared" : "overview",
+  );
   const [mode, setMode] = useState("transaction");
   const [proposal, setProposal] = useState<FinanceCommandProposal | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmationPending, setConfirmationPending] = useState(false);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -92,8 +102,8 @@ export function FinancePanel({ gateway }: { gateway: AppGateway }) {
     }
   }, [gateway]);
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    if (active && area !== "shared") void reload();
+  }, [reload, area, active]);
 
   const balance = useMemo(
     () =>
@@ -387,6 +397,19 @@ export function FinancePanel({ gateway }: { gateway: AppGateway }) {
     });
   }
 
+  if (!active && !confirmationPending) return null;
+  if (area === "shared")
+    return (
+      <div hidden={!active}>
+        <FinanceSharingPanel
+          gateway={gateway}
+          active={active}
+          onPendingChange={setConfirmationPending}
+          onLegacy={() => setArea("overview")}
+        />
+      </div>
+    );
+
   return (
     <section
       className="finance-section"
@@ -400,6 +423,11 @@ export function FinancePanel({ gateway }: { gateway: AppGateway }) {
         </div>
         <strong>{formatMinor(balance)}</strong>
       </div>
+      {sharingEnabled && (
+        <button type="button" onClick={() => setArea("shared")}>
+          Despesas e acertos da casa
+        </button>
+      )}
       {notice && (
         <p
           className={`notice ${notice.kind}`}
