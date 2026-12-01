@@ -1,7 +1,7 @@
 # Observações no cartão e ações de checklist
 
-Status em 2026-12-01: implementação validada; publicação em andamento sob a
-autorização mantida nesta conversa.
+Status em 2026-12-01: publicado em produção e verificado sob a autorização
+mantida nesta conversa.
 
 Base remota: `86a2ce5691bd911416434ffa68535c9fae293524`.
 Branch: `codex/inline-card-notes`, na cópia isolada existente. Preservadas as
@@ -56,6 +56,20 @@ Os scripts de QA foram atualizados para editar notas no cartão. Evidências em
 `test-results/task-card-content/inline-notes.json`, `report.json`, capturas
 `*-inline-notes-empty.png` e `*-checklist-button-style.png`.
 
-Versão preparada: `inline-card-notes-2026.12.01.1`, mantendo o escopo financeiro
-da versão remota. A disponibilidade em produção permanece pendente até a
-verificação pública após o envio do commit.
+## Publicação verificada
+
+- Commit da implementação enviado à main: `212637eb515b1434fc68457e5b7a7eb2e258afe8`.
+- Versão pública: `inline-card-notes-2026.12.01.1`, preservando o escopo
+  `household-personal-finance`.
+- URL: https://gabio.fabiosmo123.workers.dev, verificada em 2026-12-01 às
+  12:01:50 de America/Bahia (15:01:50 UTC).
+- HTML, version.json, JS `index-C-XoMoQB.js`, CSS `index-BBMmTNVs.css`,
+  manifest e service workers responderam HTTP 200. Confirmados na saída
+  publicada o formulário inline, a confirmação de descarte e os estilos de
+  notas/checklist e alvo de 44 px. Evidência sintética sem dados pessoais:
+  `test-results/task-card-content/production-inline-notes.json`.
+- CI completo aprovado: application e database-security, execução
+  https://github.com/Fabio-Matos1303/gabio/actions/runs/46673840916.
+- Supabase Preview e Workers Builds: gabio aprovados. Build de produção:
+  `02ded4ff-0e53-46a3-8f93-79d575e90792`.
+- Este registro final acompanha a entrega com commit e envio ao remoto.
