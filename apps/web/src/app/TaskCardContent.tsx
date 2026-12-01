@@ -596,31 +596,42 @@ function ChecklistEditor({
             </div>
           </div>
         ))}
-        <button
-          type="button"
-          className="card-add-button"
-          aria-label="Adicionar item"
-          disabled={disabled || list.items.length >= 100}
-          onClick={() =>
-            onChange({
-              ...list,
-              items: [
-                ...list.items,
-                { id: crypto.randomUUID(), text: "", completed: false },
-              ],
-            })
-          }
-        >
-          <TaskIcon name="plus" /> Item
-        </button>
-        {onDelete && (
-          <button type="button" onClick={onDelete}>
-            Excluir checklist
-          </button>
-        )}
-        <div className="card-editor-actions">
-          <DialogCloseButton>Cancelar</DialogCloseButton>
-          <button className="primary-button">Salvar</button>
+        <div className="card-checklist-footer">
+          <div className="card-item-actions">
+            <button
+              type="button"
+              className="card-icon-button"
+              title="Adicionar item"
+              aria-label="Adicionar item"
+              disabled={disabled || list.items.length >= 100}
+              onClick={() =>
+                onChange({
+                  ...list,
+                  items: [
+                    ...list.items,
+                    { id: crypto.randomUUID(), text: "", completed: false },
+                  ],
+                })
+              }
+            >
+              <TaskIcon name="plus" />
+            </button>
+            {onDelete && (
+              <button
+                type="button"
+                className="card-icon-button"
+                aria-label="Excluir checklist"
+                title="Excluir checklist"
+                onClick={onDelete}
+              >
+                <TaskIcon name="trash" />
+              </button>
+            )}
+          </div>
+          <div className="card-editor-actions">
+            <DialogCloseButton>Cancelar</DialogCloseButton>
+            <button className="primary-button">Salvar</button>
+          </div>
         </div>
       </fieldset>
     </form>

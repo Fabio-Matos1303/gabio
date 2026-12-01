@@ -196,7 +196,6 @@
   margin-top: 12px;
 }
 .card-editor-actions button,
-.card-checklist-editor fieldset > button,
 .card-item-actions button,
 .card-section-heading button,
 .card-content > button {
@@ -205,10 +204,6 @@
   border-radius: var(--radius-control);
   color: var(--color-text);
   background: var(--glass-fallback);
-}
-.card-checklist-editor fieldset > button {
-  justify-self: start;
-  font: inherit;
 }
 .card-editor-actions .primary-button {
   background: var(--color-accent);
@@ -325,4 +320,21 @@
   .task-dialog.task-details-dialog {
     max-width: 900px;
   }
+}
+
+.card-checklist-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+.card-checklist-footer .card-item-actions,
+.task-editor-dialog .card-checklist-footer .card-editor-actions {
+  margin-top: 0;
+  padding-top: 0;
+}
+.card-checklist-footer .card-editor-actions {
+  margin-left: auto;
 }
