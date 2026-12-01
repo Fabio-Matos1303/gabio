@@ -78,6 +78,18 @@ Usar espaçamentos de 4, 8, 12, 16, 20, 24 e 32 px. No mobile, começar com marg
 - Respeitar `prefers-reduced-motion` e, onde suportado, `prefers-reduced-transparency`. Não depender de animação ou transparência para comunicar estado.
 - Permitir ampliação de texto e quebra de conteúdo sem corte de rótulos ou perda de ações.
 
+## Modais em todo o sistema
+
+O padrão de referência é o modal de detalhes de Tarefas, confirmado pelo usuário em 2026-12-01. Fontes de implementação: `TaskCardDialog.tsx`, `task-creation.css`, `task-details.css` e o estilo comum `dialog-pattern.css`. Não copiar conteúdo, nomes de tarefas ou dados pessoais dos prints para a harness.
+
+- Usar modal nativo na camada superior, superfície de vidro contínua, contorno claro, cantos de 24 px e o mesmo backdrop de Tarefas. Sem retângulo branco atrás das ações, cards internos decorativos ou tratamento visual independente por módulo.
+- Título funcional em sans-serif, fechamento “×” no canto superior direito sem caixa de botão, com nome acessível, foco visível e alvo de 44 × 44 px. Divisores só separam seções funcionais do conteúdo.
+- No mobile compacto, folha inferior limitada à altura visível, com conteúdo rolável e área segura inferior; no desktop, modal centralizado. Formulários usam largura máxima de 600 px; detalhes podem usar 900 px para propriedades e seções, conforme Tarefas. Largura diferente responde ao conteúdo, sem criar outro padrão visual.
+- Ações pertencem à própria superfície, alinhadas à direita e com quebra no mobile; preservar o botão primário verde e os botões secundários do sistema. Evitar padding duplicado entre formulário e rodapé.
+- Novos fluxos reutilizam `TaskCardDialog`. Controladores financeiros existentes podem manter seu ciclo de confirmação, desde que utilizem a mesma apresentação compartilhada. Não perder chave/proposta após timeout, rota ou ocultação para simplificar a UI.
+- Preservar foco dentro do modal, Escape e retorno ao acionador; fechamento e cancelamento respeitam operações em andamento e resultados incertos. Movimento e transparência reduzidos continuam obrigatórios.
+- Validar criação, detalhes, revisão, erro e fechamento nos quatro viewports. A inspeção deve incluir superfície, botão de fechar, área das ações, rolagem e teclado; axe sozinho não valida aderência visual.
+
 ## Movimento
 
 O [plano de movimento](motion-design-plan.md) detalha a evolução inspirada no iOS. Os tokens compartilhados ficam em `apps/web/src/motion.css`: pressão de 110 ms, feedback de 180 ms, conteúdo de 220 ms, seleção de 280 ms, entrada de folha de 320 ms e saída de 180 ms. São valores do Gabio, sujeitos à calibração visual.

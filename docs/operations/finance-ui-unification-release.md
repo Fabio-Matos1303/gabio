@@ -40,12 +40,18 @@ O CI pós-merge aprovou a aplicação e o Cloudflare. Sua primeira tentativa de 
 
 Este registro final é enviado em commit posterior ao deploy, conforme o fluxo de entrega do projeto.
 
-## Correção do rodapé dos modais — versão 2
+## Padrão de modais em todo o sistema — versão 2
 
-Em 2026-12-01, o usuário apontou a faixa branca atrás das ações dos modais financeiros. A classe compartilhada de ações aplicava fundo opaco e padding de rodapé dentro de um formulário que já possui padding. A correção torna transparente o fundo das ações dentro do workspace financeiro e remove a borda e o padding duplicados dos editores, preservando o espaço da área segura inferior. Não altera os estilos de Tarefas, campos, callbacks, propostas ou confirmações.
+Em 2026-12-01, o usuário confirmou o modal de detalhes de Tarefas como referência visual para todo o sistema e solicitou reavaliação dos modais financeiros. O padrão foi registrado no `AGENTS.md`, no design system e nas diretrizes responsivas. Os documentos apontam os componentes e estilos de Tarefas como fonte, sem copiar dados pessoais dos prints.
 
 Versão preparada: `finance-ui-2026.12.01.2`. Branch `codex/finance-modal-footer`, a partir da main remota `a202f0b94a2ff0c731e31b1b8000446cf67044b7`, confirmada após fetch.
 
-Validações: build PWA e Prettier aprovados; QA sintética completa novamente aprovada nos quatro viewports; inspeção visual do modal Nova categoria em 360 × 800, 768 × 1024, 1366 × 768 e 1920 × 1080. O navegador confirmou fundo transparente, borda superior zero e padding superior zero na área das ações. Axe, foco/Escape, ampliação a 200% e transparência reduzida passaram na execução da QA. A revisão independente do diff não encontrou bloqueadores de segurança. Não foram criados testes unitários para esta correção de CSS; os checks remotos executarão a suíte existente. Sem aparelho físico, leitor de tela real ou autenticação de usuário real em produção.
+O estilo comum `dialog-pattern.css` unifica superfície de vidro, backdrop, fechamento “×” sem caixa com alvo de 44 px, ações transparentes alinhadas à direita e entrada responsiva com movimento reduzido. Folha inferior no mobile; formulários centrais de até 600 px e detalhes de até 900 px no desktop. O fundo não rola enquanto um diálogo financeiro está aberto. A correção remove também o padding de rodapé duplicado, preservando a área segura inferior.
+
+Foram revistos cadastros, planejamento, pesquisa, filtros, despesas da casa, acertos, divisão padrão, financeiro pessoal, detalhes, revisões, correções e conciliação de caixa. Os quatro controladores financeiros existentes preservam refs, callbacks e travas de confirmação/resultado incerto; mudam apenas sua apresentação e os nomes acessíveis do fechamento permanecem disponíveis. Não há mudanças de banco, permissões, integrações ou custos.
+
+Validações: 215 testes web em 27 arquivos aprovados, TypeScript web, ESLint, Prettier e build PWA. Revisão independente: 44 testes em seis arquivos, sem bloqueadores (execuções sobrepostas, não somadas). QA sintética de Finanças e Tarefas aprovada em 360 × 800 primeiro, seguida de 768 × 1024, 1366 × 768 e 1920 × 1080; inspeção visual das superfícies, ações e fechamento. Confirmadas geometricamente largura dos detalhes e área de toque do fechamento. Foco/Escape, texto a 200%, ausência de overflow e fallback de transparência reduzida também exercitados.
+
+Axe não reportou violações nas execuções; em Tarefas, algumas verificações de contraste ficaram como `incomplete` no relatório e não equivalem a certificação automática. A QA existente de Tarefas passou a aceitar as serializações CSS `flex-end` e `flow-end`; continua verificando geometricamente o alinhamento real dos botões. Não foram criados testes unitários que espelhem CSS. Sem aparelho físico, leitor de tela real ou autenticação de usuário real em produção.
 
 Publicação e verificação pública desta correção pendentes nesta etapa do registro.

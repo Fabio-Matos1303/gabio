@@ -1,0 +1,121 @@
+/* Shared modal presentation. Tasks are the product reference. */
+.task-dialog .task-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  background: transparent;
+}
+.task-dialog.task-dialog .task-dialog-heading > button,
+.sharing-dialog.sharing-dialog > .section-heading > button {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 28px;
+  line-height: 1;
+}
+.finance-editor .task-dialog-heading,
+.finance-filter-dialog .task-dialog-heading {
+  border-bottom: 0;
+  padding: 20px 20px 0;
+}
+dialog.sharing-dialog {
+  inset-block-start: var(--visible-viewport-top, 0px);
+  inset-block-end: var(--visible-viewport-bottom, 0px);
+  width: 100%;
+  max-width: 100%;
+  max-height: calc(var(--visible-viewport-height, 100dvh) - 16px);
+  margin: auto 0 0;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--glass-border);
+  border-radius: 24px 24px 0 0;
+  background: var(--glass-fallback);
+  box-shadow: var(--glass-shadow);
+  color: var(--color-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+dialog.sharing-dialog::backdrop {
+  background: rgba(16, 32, 25, 0.38);
+}
+dialog.sharing-dialog > .section-heading {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 20px;
+}
+dialog.sharing-dialog > .section-heading h3 {
+  margin: 8px 0 0;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+dialog.sharing-dialog .sharing-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+dialog.sharing-dialog form > button {
+  justify-self: end;
+  width: auto;
+}
+@supports (backdrop-filter: blur(1px)) {
+  dialog.sharing-dialog {
+    background: var(--glass-surface);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+  }
+}
+@media (min-width: 640px) {
+  dialog.sharing-dialog {
+    width: min(600px, calc(100% - 48px));
+    max-height: calc(var(--visible-viewport-height, 100dvh) - 48px);
+    margin: auto;
+    padding: 20px;
+    border-radius: var(--radius-section);
+  }
+}
+@media (min-width: 960px) {
+  dialog.sharing-dialog.finance-detail-dialog {
+    width: min(900px, calc(100% - 48px));
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  dialog.sharing-dialog {
+    background: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+body:has(dialog.sharing-dialog[open]) {
+  overflow: hidden;
+}
+dialog.sharing-dialog[open] {
+  animation: sheet-enter var(--motion-dialog-enter) var(--motion-settle);
+}
+dialog.sharing-dialog[open]::backdrop {
+  animation: backdrop-enter var(--motion-content) var(--motion-ease);
+}
+@media (min-width: 640px) {
+  dialog.sharing-dialog[open] {
+    animation-name: dialog-enter;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.sharing-dialog[open],
+  dialog.sharing-dialog[open]::backdrop {
+    animation: none;
+  }
+}
