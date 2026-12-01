@@ -75,11 +75,13 @@ export function TaskDetailsDialog({
   const [snapshot, setSnapshot] = useState(task);
   const [propertyDirty, setPropertyDirty] = useState(false);
   const [contentDirty, setContentDirty] = useState(false);
+  const [contentBusy, setContentBusy] = useState(false);
+  const [discardContent, setDiscardContent] = useState(false);
   const [visibility, setVisibility] = useState(task.visibility);
   const [error, setError] = useState("");
   const [shareChanges, setShareChanges] = useState<Changes | null>(null);
   const readOnly = !["open", "in_progress"].includes(task.status);
-  const disabled = busy || pending || readOnly;
+  const disabled = busy || pending || readOnly || contentBusy;
   const statusOptions: Task["status"][] = readOnly
     ? task.recurrence === "none"
       ? [task.status, "open"]
@@ -89,6 +91,7 @@ export function TaskDetailsDialog({
     busy ||
     pending ||
     contentPending ||
+    contentBusy ||
     contentDirty ||
     section !== null ||
     statusOptions.length < 2;
@@ -220,9 +223,16 @@ export function TaskDetailsDialog({
               : "Editar tarefa"
         }
         className="task-details-dialog"
-        busy={busy}
+        busy={busy || contentBusy}
         onClose={onClose}
-        canClose={() => !section && !contentDirty}
+        canClose={() => {
+          if (section || contentBusy) return false;
+          if (contentDirty) {
+            setDiscardContent(true);
+            return false;
+          }
+          return true;
+        }}
       >
         <div className="task-details-scroll">
           <div className="card-detail-header">
@@ -330,16 +340,45 @@ export function TaskDetailsDialog({
                 taskId={task.id}
                 userId={userId}
                 householdId={household.id}
-                readOnly={disabled}
-                blocked={section !== null}
+                readOnly={readOnly}
+                blocked={busy || pending || contentPending || section !== null}
                 gateway={gateway}
                 onChanged={onChanged}
                 onDirtyChange={setDirty}
+                onBusyChange={setContentBusy}
               />
             </div>
           </div>
         </div>
       </TaskCardDialog>
+      {discardContent && (
+        <TaskEditorDialog
+          title="Descartar alterações?"
+          busy={busy || contentBusy}
+          dirty={false}
+          onClose={() => setDiscardContent(false)}
+        >
+          <p>As alterações ainda não salvas serão descartadas.</p>
+          <div className="card-editor-actions">
+            <button
+              type="button"
+              onClick={() => setDiscardContent(false)}
+              disabled={busy || contentBusy}
+              autoFocus
+            >
+              Continuar editando
+            </button>
+            <button
+              type="button"
+              className="primary-button"
+              onClick={onClose}
+              disabled={busy || contentBusy}
+            >
+              Descartar alterações
+            </button>
+          </div>
+        </TaskEditorDialog>
+      )}
       {section && (
         <TaskEditorDialog
           title={shareChanges ? "Compartilhar cartão?" : editorTitles[section]}

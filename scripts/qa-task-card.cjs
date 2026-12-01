@@ -125,7 +125,7 @@ function contrast(a, b) {
         for (const selector of [
           ".card-detail-header > p",
           ".card-detail-title",
-          ".card-notes",
+          ".card-notes-form textarea",
           ".card-property span",
           ".card-property strong",
           ".card-content h3",
@@ -176,7 +176,7 @@ function contrast(a, b) {
         await trigger.click();
         const editor = page.getByRole("dialog", { name: title, exact: true });
         await editor.waitFor();
-        assert.equal(await dialog.locator("form").count(), 0);
+        assert.equal(await dialog.locator(".card-property-editor").count(), 0);
         assert.equal(
           await editor.evaluate((el) =>
             document.querySelector(".task-details-dialog").contains(el),
@@ -284,19 +284,20 @@ function contrast(a, b) {
       await dialog
         .getByRole("button", { name: "Prioridade Alta", exact: true })
         .waitFor();
-      await dialog.getByRole("button", { name: "Editar observações" }).click();
-      const notesEditor = page.getByRole("dialog", {
-        name: "Editar observações",
-        exact: true,
-      });
-      await notesEditor
+      await dialog
         .getByRole("textbox", { name: "Observações" })
         .fill("Orientação sintética revisada\nConferir todos os materiais.");
-      await notesEditor.getByRole("button", { name: "Salvar" }).click();
-      await notesEditor.waitFor({ state: "hidden" });
+      await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
       await dialog
-        .getByText("Orientação sintética revisada", { exact: false })
-        .waitFor();
+        .getByRole("button", { name: "Salvar", exact: true })
+        .waitFor({ state: "hidden" });
+      await page.waitForFunction(
+        () => !document.querySelector(".card-notes-form textarea").disabled,
+      );
+      assert.equal(
+        await dialog.getByRole("textbox", { name: "Observações" }).inputValue(),
+        "Orientação sintética revisada\nConferir todos os materiais.",
+      );
       assert.equal(await dialog.isVisible(), true);
       await dialog
         .getByRole("checkbox", { name: "Separar itens de limpeza" })

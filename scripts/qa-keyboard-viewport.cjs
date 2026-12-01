@@ -159,16 +159,10 @@ const fs = require("node:fs/promises");
           name: "Abrir cartão: Organizar a lista de compras da semana",
         })
         .click();
-      await details
-        .getByRole("region", { name: "Observações", exact: true })
-        .getByRole("button")
-        .click();
-      const notes = page
-        .getByRole("dialog", { name: "Editar observações", exact: true })
-        .getByRole("textbox", {
-          name: "Observações",
-          exact: true,
-        });
+      const notes = details.getByRole("textbox", {
+        name: "Observações",
+        exact: true,
+      });
       await notes.fill("Linha de exemplo\n".repeat(60));
       await notes.evaluate((element) => {
         element.style.height = "600px";

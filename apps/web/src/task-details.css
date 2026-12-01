@@ -155,9 +155,8 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.card-notes {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.card-notes-form {
+  margin-top: 12px;
 }
 :is(.task-details-dialog, .task-editor-dialog)
   :is(button, input, select, textarea) {
@@ -197,6 +196,7 @@
   margin-top: 12px;
 }
 .card-editor-actions button,
+.card-checklist-editor fieldset > button,
 .card-item-actions button,
 .card-section-heading button,
 .card-content > button {
@@ -205,6 +205,10 @@
   border-radius: var(--radius-control);
   color: var(--color-text);
   background: var(--glass-fallback);
+}
+.card-checklist-editor fieldset > button {
+  justify-self: start;
+  font: inherit;
 }
 .card-editor-actions .primary-button {
   background: var(--color-accent);
