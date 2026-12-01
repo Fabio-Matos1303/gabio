@@ -33,3 +33,15 @@ Somente depois do banco pronto integrar o frontend e acompanhar o build de produ
 Reversão: retornar ao frontend anterior, preservando os schemas, recibos, compras e acertos já confirmados. Não executar migrations destrutivas nem remover dados para reverter a exposição do módulo.
 
 Não criar usuários sintéticos ou operações de teste em produção. Os testes funcionais autenticados usam o ambiente local. A verificação pública de produção não equivale a teste com aparelho físico ou leitor de tela real.
+
+## Banco publicado e checks de aplicação
+
+Implementação inicial enviada: `67ac2f23dca2eb80f2ac9be18035dd8d29fcfaa8`, na [PR 4](https://github.com/Fabio-Matos1303/gabio/pull/4). O frontend ainda aguarda integração nesta etapa do registro.
+
+As oito migrations foram aplicadas com sucesso pela API Supabase. As versões canônicas são `20261201005854`, `20261201005855`, `20261201005857`, `20261201005858`, `20261201005900`, `20261201005902`, `20261201005904` e `20261201005906` (timestamps UTC do provedor). Os arquivos foram renomeados sem alterar seu SQL. Mapeamento entre nomes de desenvolvimento, produção e SHA-256 em `scripts/finance-production-migrations.json`.
+
+Metadados de produção confirmam RLS nas 12 novas tabelas, ausência de leitura anônima e escrita direta de clientes, e as 13 RPCs públicas financeiras executáveis por `authenticated`, sem execução por `anon`. Nenhum conteúdo financeiro ou dado pessoal foi consultado.
+
+A inspeção de segurança Supabase completou antes e depois do DDL. Os 12 avisos preexistentes de [funções definidoras acessíveis a anônimos](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable) ficaram inalterados, sem novas RPCs financeiras nessa lista. Os avisos de [funções definidoras autenticadas](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) passaram de 15 para 28, correspondendo às 13 RPCs intencionalmente autenticadas e revisadas. Também permanecem os avisos anteriores de [proteção contra senhas vazadas](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) e [pg_net no schema public](https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public); não foram alteradas configurações de Auth ou extensões nesta entrega.
+
+`pnpm verify` passou: formatação, lint, tipos, **297 testes dos pacotes/aplicação**, **59 testes Google** e build PWA. O build contém os avisos conhecidos de chunk maior que 500 kB e, no Windows, de uso de shell no wrapper com argumentos constantes. O CI remoto da implementação inicial também passou em `application` (incluindo Deno) e `database-security`: [execução 46549513041](https://github.com/Fabio-Matos1303/gabio/actions/runs/46549513041).
