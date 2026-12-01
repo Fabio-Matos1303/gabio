@@ -1,6 +1,6 @@
 # Publicação do módulo financeiro
 
-Data: 2026-11-30. Autorização: pedido explícito do usuário para subir para produção. Status: publicação em preparação; verificação final será registrada abaixo.
+Início: 2026-11-30. Autorização: pedido explícito do usuário para subir para produção. Status: versão financeira publicada e verificada; registro final enviado em commit posterior.
 
 ## Fonte e escopo
 
@@ -45,3 +45,22 @@ Metadados de produção confirmam RLS nas 12 novas tabelas, ausência de leitura
 A inspeção de segurança Supabase completou antes e depois do DDL. Os 12 avisos preexistentes de [funções definidoras acessíveis a anônimos](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable) ficaram inalterados, sem novas RPCs financeiras nessa lista. Os avisos de [funções definidoras autenticadas](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) passaram de 15 para 28, correspondendo às 13 RPCs intencionalmente autenticadas e revisadas. Também permanecem os avisos anteriores de [proteção contra senhas vazadas](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) e [pg_net no schema public](https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public); não foram alteradas configurações de Auth ou extensões nesta entrega.
 
 `pnpm verify` passou: formatação, lint, tipos, **297 testes dos pacotes/aplicação**, **59 testes Google** e build PWA. O build contém os avisos conhecidos de chunk maior que 500 kB e, no Windows, de uso de shell no wrapper com argumentos constantes. O CI remoto da implementação inicial também passou em `application` (incluindo Deno) e `database-security`: [execução 46549513041](https://github.com/Fabio-Matos1303/gabio/actions/runs/46549513041).
+
+## Publicação verificada
+
+A [PR 4](https://github.com/Fabio-Matos1303/gabio/pull/4) foi integrada após aprovação dos checks do commit final `7c259838eac00ac68f3d4c29dc3dd8aa936b491b`: `application`, `database-security` e `Workers Builds: gabio` passaram; `Supabase Preview` foi dispensado pelo provedor. [CI final da PR](https://github.com/Fabio-Matos1303/gabio/actions/runs/46629482914).
+
+Commit publicado em `main`: **`ac1c32a5de0aaa86c8adfa95a182d7a58cd3551c`**. O build automático do Cloudflare publicou o commit enviado. A cópia isolada avançou para esse merge; a árvore original permaneceu preservada.
+
+URL: [Gabio em produção](https://gabio.fabiosmo123.workers.dev). `/version.json` confirmou **`finance-2026.11.30.1`**, escopo `household-personal-finance`.
+
+Responderam HTTP 200:
+
+- `/` e `/version.json`;
+- `/manifest.webmanifest`, `/sw.js` e `/registerSW.js`;
+- JavaScript `/assets/index-BH-jsH2f.js`;
+- CSS `/assets/index-DWGegt7a.css`.
+
+O bundle público contém `read_finance_household`, `read_personal_finance`, `export_shared_finance`, `confirm_finance_sharing`, o leitor remoto preservado `list_tasks_page_v4` e a URL do projeto Supabase de produção. A verificação de navegador em sessão anônima confirmou a tela **Entrar no Gabio** sem erros JavaScript. Nenhuma sessão pessoal foi aberta e não foram criados testes, usuários ou lançamentos em produção.
+
+O registro final é enviado depois do deploy, conforme `AGENTS.md`; esse commit de documentação não altera o aplicativo ou a versão. A validação autenticada do financeiro permanece a realizada com identidades sintéticas no ambiente local, e não um acesso aos dados pessoais de produção.
