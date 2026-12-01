@@ -1,6 +1,6 @@
 # Ícones no rodapé da checklist
 
-Status: validado, publicação em andamento em 2026-12-01.
+Status: publicado e verificado em produção em 2026-12-01.
 Base: `55725a52eee61863cd1cb7d13bb8dbc5454f53c3`.
 
 Adicionar item e excluir checklist agora são ícones de + e lixeira, agrupados
@@ -22,6 +22,21 @@ Capturas dos quatro tamanhos inspecionadas. Evidências ignoradas pelo Git em
 Revisão estática por agente distinto aprovada, sem achados.
 Não repetidos testes SQL, Google ou teclado físico nesta mudança visual.
 
-Versão preparada: `checklist-footer-icons-2026.12.01.1`.
+Versão pública: `checklist-footer-icons-2026.12.01.1`.
 
 Integrada à publicação de scrollbars, preservando scrollbar.css e styles.css.
+
+## Publicação
+
+Commit enviado: `81645d81e19e5789cc6e30256f88b6e58f6a96ac`.
+URL https://gabio.fabiosmo123.workers.dev verificada em 2026-12-01,
+16:35:43 America/Bahia (19:35:43 UTC). Versão e scope conferidos.
+HTML, version.json, JS `index-Bat7MFoy.js`, CSS `index-BQAKGI_w.css`, manifest
+e service workers responderam HTTP 200. Rodapé, ações e alvo de 44 px
+confirmados nos arquivos servidos. Evidência sem dados pessoais em
+`test-results/task-card-content/production-footer-icons.json`.
+
+Workers Builds: gabio aprovado, build `53df00b7-91a9-4beb-aba0-6293f187e118`.
+Supabase Preview aprovado. CI completo aprovado: application e database-security:
+https://github.com/Fabio-Matos1303/gabio/actions/runs/46727876195.
+Registro final enviado por commit ao remoto junto à entrega.
