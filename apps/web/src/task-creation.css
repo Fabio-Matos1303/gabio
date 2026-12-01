@@ -17,9 +17,9 @@
 }
 .tasks-section .section-heading h2 {
   font-family: inherit;
-  font-size: 2rem;
-  font-weight: 650;
-  letter-spacing: -0.04em;
+  font-size: var(--page-title-size);
+  font-weight: var(--page-title-weight);
+  letter-spacing: var(--page-title-spacing);
 }
 .tasks-section .section-heading {
   flex-wrap: wrap;

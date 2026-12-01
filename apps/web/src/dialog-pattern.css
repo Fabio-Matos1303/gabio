@@ -66,6 +66,17 @@ dialog.sharing-dialog .sharing-actions {
   justify-content: flex-end;
   gap: 8px;
 }
+dialog.sharing-dialog :is(input, select, textarea) {
+  min-height: 48px;
+  border-color: #a9b3a3;
+  background: #fffdf8;
+}
+dialog.sharing-dialog form > p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
 dialog.sharing-dialog form > button {
   justify-self: end;
   width: auto;

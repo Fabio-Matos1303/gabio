@@ -85,7 +85,7 @@ export function FinanceCashPanel({
   }
   return (
     <section className="sharing-panel" aria-labelledby="cash-title">
-      <header className="section-heading">
+      <header className="section-heading finance-page-heading">
         <h2 id="cash-title">Movimentos das minhas contas</h2>
         <button type="button" onClick={onBack}>
           Voltar ao meu financeiro

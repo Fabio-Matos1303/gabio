@@ -48,12 +48,18 @@ Usar espaçamentos de 4, 8, 12, 16, 20, 24 e 32 px. No mobile, começar com marg
 - Preferir nomes diretos: “Início”, “Tarefas”, “Agenda”, “Finanças” e “Ajustes”. Mensagens devem explicar o estado ou a próxima ação, sem slogans.
 - Exemplos e previews usam dados fictícios. A legenda “Dados de exemplo” pertence ao demonstrativo, não à interface autenticada com dados do usuário.
 
+## Cabeçalhos e ações de criação
+
+Usar o cabeçalho de Tarefas como referência: título à esquerda, ação primária de criação com “+” à direita na mesma linha, acima da navegação da página. Os tokens `--page-title-size` (2 rem), `--page-title-weight` (650) e `--page-title-spacing` (-0.04 em) são compartilhados; não recriar títulos mais leves por módulo. A área superior do workspace de gestão usa o mesmo recuo compacto de 16 px de Tarefas.
+
+A posição da ação de criação não muda entre resumo e lista do mesmo recurso. Cadastros com recursos distintos mantêm seu “+” à direita do título da seção correspondente (por exemplo, Contas, Categorias e Receitas). Não duplicar a mesma ação no cabeçalho e no corpo. Textos ampliados e títulos longos podem quebrar linha preservando todas as ações.
+
 ## Containers de seção
 
 - Agrupar cada seção funcional em uma superfície de vidro líquido: resumo, lista de tarefas, agenda e demais seções existentes.
 - Aplicar superfície leitosa, borda fina, cantos arredondados e sombra discreta. Não usar fotos ou manchas de cor atrás dos containers para tornar a transparência visível.
 - Sobre o fundo liso, um efeito sutil é esperado. Evitar refração que distorça texto, brilhos fortes e aparência de objeto 3D.
-- Listas dentro de uma seção usam linhas e divisores leves, sem transformar cada linha em outro card de vidro.
+- Listas dentro de uma seção usam linhas e divisores leves, sem transformar cada linha em outro card de vidro. Título, ações locais, registros e estado vazio pertencem à mesma superfície funcional; não deixar o título e as exportações soltos fora do container da lista.
 - Manter campos, botões e estados claramente identificáveis. Ações principais podem ter fundo verde sólido com texto claro; não tornar todos os controles translúcidos.
 - Usar `backdrop-filter` como aprimoramento progressivo. Se indisponível, ou quando a transparência for reduzida por preferência do usuário, usar a superfície opaca `glass-fallback` sem perder informações ou contraste.
 

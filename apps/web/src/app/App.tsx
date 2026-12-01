@@ -1315,7 +1315,9 @@ function Dashboard({
   }
 
   return (
-    <main className={`app-shell${page === "tasks" ? " task-page" : ""}`}>
+    <main
+      className={`app-shell${page === "tasks" ? " task-page" : page === "finance" ? " finance-page" : ""}`}
+    >
       <header className="topbar">
         <a
           className="brand"

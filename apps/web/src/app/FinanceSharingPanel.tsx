@@ -410,7 +410,7 @@ export function FinanceSharingPanel({
           }}
         />
       )}
-      <header className="section-heading">
+      <header className="section-heading finance-page-heading">
         <h2 id="sharing-title">Finanças</h2>
         <div className="finance-tool-actions">
           {!navigation && (

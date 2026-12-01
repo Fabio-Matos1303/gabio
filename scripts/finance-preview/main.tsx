@@ -20,10 +20,15 @@ import {
   type PersonalFinanceOverview,
   type PersonalFinanceQuery,
   type FinanceGatewayCommand,
+  type FinanceCommandConfirmation,
+  type FinanceCommandProposal,
   type FinanceAmendmentCommand,
   type FinanceCashQuery,
 } from "@gabio/contracts";
-import type { AppGateway } from "../../apps/web/src/lib/app-gateway";
+import type {
+  AppGateway,
+  FinanceTransaction,
+} from "../../apps/web/src/lib/app-gateway";
 import "../../apps/web/src/styles.css";
 
 const a = "11000000-0000-4000-8000-000000000001",
@@ -91,6 +96,11 @@ const snapshot: SharingOverview = {
     },
   ],
 };
+const importedTransactions: FinanceTransaction[] = [];
+const financeCommands = new Map<string, FinanceGatewayCommand>();
+const financeProposals = new Map<string, FinanceCommandProposal>();
+const financeConfirmedIds = new Set<string>();
+const financeCanonicalCommands = new Map<string, string>();
 const gateway = {
   readFinanceCashLink: async (eventId: string) => ({
     schemaVersion: 3,
@@ -306,36 +316,92 @@ const gateway = {
         version: 1,
       },
     ],
-    transactions: [],
+    transactions: [
+      {
+        id: "77000000-0000-4000-8000-000000000001",
+        accountId: "55000000-0000-4000-8000-000000000001",
+        categoryId: null,
+        direction: "expense",
+        amountMinor: "2350",
+        currencyCode: "BRL",
+        description: "Despesa sintética de exemplo",
+        occurredOn: "2026-11-20",
+        visibility: "private",
+        status: "posted",
+        reversalOfId: null,
+      },
+      ...importedTransactions,
+    ],
     budgets: [],
     recurrences: [],
   }),
-  prepareFinanceCommand: async (command: FinanceGatewayCommand) => ({
-    proposalId: crypto.randomUUID(),
-    commandId: command.commandId,
-    commandHash: "b".repeat(64),
-    expiresAt: new Date(Date.now() + 600000).toISOString(),
-    summary: "Operação pessoal",
-    review: {
-      operation: command.type,
-      description:
-        "description" in command.payload
-          ? command.payload.description
-          : "Conta privada",
-      accountName: "Minha conta pessoal",
-      visibility: "private",
-      ...("amountMinor" in command.payload
-        ? { amountMinor: String(command.payload.amountMinor) }
-        : {}),
-      ...("direction" in command.payload
-        ? { direction: command.payload.direction }
-        : {}),
-      ...("occurredOn" in command.payload
-        ? { date: command.payload.occurredOn }
-        : {}),
-    },
-  }),
-  confirmFinanceCommand: async () => ({}),
+  prepareFinanceCommand: async (command: FinanceGatewayCommand) => {
+    const canonical = JSON.stringify(command);
+    const previous = financeCanonicalCommands.get(command.commandId);
+    if (previous && previous !== canonical)
+      throw new Error("Referência sintética já utilizada com outro conteúdo.");
+    financeCanonicalCommands.set(command.commandId, canonical);
+    financeCommands.set(command.commandId, command);
+    const proposal: FinanceCommandProposal = {
+      proposalId: crypto.randomUUID(),
+      commandId: command.commandId,
+      commandHash: "b".repeat(64),
+      expiresAt: new Date(Date.now() + 600000).toISOString(),
+      summary: "Operação pessoal",
+      review: {
+        operation: command.type,
+        description:
+          "description" in command.payload
+            ? command.payload.description
+            : "Conta privada",
+        accountName: "Minha conta pessoal",
+        visibility:
+          "visibility" in command.payload
+            ? command.payload.visibility
+            : "private",
+        ...("accountId" in command.payload
+          ? { targetId: command.payload.accountId }
+          : {}),
+        ...("amountMinor" in command.payload
+          ? { amountMinor: String(command.payload.amountMinor) }
+          : {}),
+        ...("direction" in command.payload
+          ? { direction: command.payload.direction }
+          : {}),
+        ...("occurredOn" in command.payload
+          ? { date: command.payload.occurredOn }
+          : {}),
+      },
+    };
+    financeProposals.set(proposal.proposalId, proposal);
+    return proposal;
+  },
+  confirmFinanceCommand: async (input: FinanceCommandConfirmation) => {
+    const proposal = financeProposals.get(input.proposalId);
+    if (
+      !proposal ||
+      proposal.commandId !== input.commandId ||
+      proposal.commandHash !== input.confirmationHash
+    )
+      throw new Error("Revisão sintética inválida.");
+    const replayed = financeConfirmedIds.has(input.commandId);
+    financeConfirmedIds.add(input.commandId);
+    const command = financeCommands.get(input.commandId);
+    if (!replayed && command?.type === "create_transaction")
+      importedTransactions.push({
+        id: input.commandId,
+        ...command.payload,
+        amountMinor: String(command.payload.amountMinor),
+        status: "posted",
+        reversalOfId: null,
+      });
+    return {
+      commandId: input.commandId,
+      commandHash: input.confirmationHash,
+      replayed,
+      affectedIds: [input.commandId],
+    };
+  },
   readFinanceSharing: async () => structuredClone(snapshot),
   readFinanceHousehold: async (query) => ({
     ...structuredClone(snapshot),
