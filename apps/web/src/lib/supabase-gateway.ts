@@ -970,7 +970,12 @@ export class SupabaseGateway implements AppGateway {
       },
     );
     if (error) {
-      if (error.code === "40001")
+      if (
+        error.code === "40001" ||
+        error.code === "42501" ||
+        (error.code === "22023" &&
+          error.message === "finance confirmation expired")
+      )
         throw new GatewayError(
           "Os dados financeiros mudaram em outro dispositivo.",
           "conflict",

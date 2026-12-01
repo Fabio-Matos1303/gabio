@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import {
   financeGatewayCommandSchema,
@@ -40,6 +41,7 @@ export function FinancePersonalPanel({
   initialMonth,
   onHouse,
   onLegacy,
+  navigation,
   active = true,
   onPendingChange,
 }: {
@@ -47,6 +49,7 @@ export function FinancePersonalPanel({
   initialMonth: string;
   onHouse: (month: string) => void;
   onLegacy: () => void;
+  navigation?: ReactNode;
   active?: boolean;
   onPendingChange?: ((pending: boolean) => void) | undefined;
 }) {
@@ -323,10 +326,13 @@ export function FinancePersonalPanel({
     <section className="sharing-panel" aria-labelledby="personal-title">
       <header className="section-heading">
         <h2 id="personal-title">Finanças</h2>
-        <button type="button" onClick={onLegacy}>
-          Contas e categorias
-        </button>
+        {!navigation && (
+          <button type="button" onClick={onLegacy}>
+            Contas e categorias
+          </button>
+        )}
       </header>
+      {navigation}
       <div className="finance-view-toolbar">
         <nav className="sharing-context" aria-label="Visão financeira">
           <button

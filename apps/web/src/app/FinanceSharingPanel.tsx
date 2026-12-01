@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import {
   sharingCommandSchema,
@@ -46,11 +47,13 @@ const todayInHousehold = () =>
 export function FinanceSharingPanel({
   gateway,
   onLegacy,
+  navigation,
   active = true,
   onPendingChange,
 }: {
   gateway: AppGateway;
   onLegacy: () => void;
+  navigation?: ReactNode;
   active?: boolean;
   onPendingChange?: ((pending: boolean) => void) | undefined;
 }) {
@@ -363,6 +366,7 @@ export function FinanceSharingPanel({
         active={active}
         onPendingChange={onPendingChange}
         onLegacy={onLegacy}
+        navigation={navigation}
         onHouse={(nextMonth) => {
           setContext("household");
           if (nextMonth === month) void reload();
@@ -408,15 +412,17 @@ export function FinanceSharingPanel({
       <header className="section-heading">
         <h2 id="sharing-title">Finanças</h2>
         <div className="finance-tool-actions">
-          <button
-            type="button"
-            onClick={onLegacy}
-            aria-label="Contas e histórico anterior"
-            title="Contas e histórico anterior"
-            className="finance-icon-button"
-          >
-            <TaskIcon name="more" />
-          </button>
+          {!navigation && (
+            <button
+              type="button"
+              onClick={onLegacy}
+              aria-label="Contas e categorias"
+              title="Contas e categorias"
+              className="finance-icon-button"
+            >
+              <TaskIcon name="pencil" />
+            </button>
+          )}
           {data && (
             <button
               type="button"
@@ -436,6 +442,7 @@ export function FinanceSharingPanel({
           )}
         </div>
       </header>
+      {navigation}
       <div className="finance-view-toolbar">
         <nav className="sharing-context" aria-label="Visão financeira">
           <button

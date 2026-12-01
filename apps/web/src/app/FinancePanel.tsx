@@ -1,3 +1,7 @@
+import { TaskCardDialog, DialogCloseButton } from "./TaskCardDialog.js";
+import { TaskIcon } from "./TaskIcon.js";
+import "../task-creation.css";
+import "../finance-workspace.css";
 import { FinanceSharingPanel } from "./FinanceSharingPanel.js";
 import {
   financeGatewayCommandSchema,
@@ -9,9 +13,14 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
-import type { AppGateway, FinanceSnapshot } from "../lib/app-gateway.js";
+import {
+  GatewayError,
+  type AppGateway,
+  type FinanceSnapshot,
+} from "../lib/app-gateway.js";
 import { downloadFinanceExport } from "../lib/finance-export.js";
 import {
   formatMinor,
@@ -84,9 +93,33 @@ export function FinancePanel({
     sharingEnabled ? "shared" : "overview",
   );
   const [mode, setMode] = useState("transaction");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<{
+    id: string;
+    version: number;
+    name: string;
+    kind: "account" | "category" | "reversal";
+  } | null>(null);
+  const editorTitles: Record<string, string> = {
+    account: "Nova conta",
+    category: "Nova categoria",
+    transaction: "Novo lançamento",
+    budget: "Novo orçamento",
+    recurrence: "Nova recorrência",
+    installment: "Novo parcelamento",
+  };
+  function openEditor(nextMode: string) {
+    setMode(nextMode);
+    setEditTarget(null);
+    setEditorOpen(true);
+    setNotice(null);
+  }
   const [proposal, setProposal] = useState<FinanceCommandProposal | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmationPending, setConfirmationPending] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const inFlight = useRef(false);
+  const pendingConfirmation = useRef(false);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -105,14 +138,6 @@ export function FinancePanel({
     if (active && area !== "shared") void reload();
   }, [reload, area, active]);
 
-  const balance = useMemo(
-    () =>
-      data.transactions.reduce((sum, item) => {
-        const value = BigInt(item.amountMinor);
-        return sum + (item.direction === "income" ? value : -value);
-      }, 0n),
-    [data.transactions],
-  );
   const reversedTransactionIds = useMemo(
     () =>
       new Set(
@@ -210,6 +235,7 @@ export function FinancePanel({
     .slice(0, 5);
 
   async function prepare(command: FinanceGatewayCommand) {
+    if (inFlight.current || pendingConfirmation.current || proposal) return;
     if (!navigator.onLine) {
       setNotice({
         kind: "error",
@@ -217,6 +243,7 @@ export function FinancePanel({
       });
       return;
     }
+    inFlight.current = true;
     setBusy(true);
     setNotice(null);
     try {
@@ -231,6 +258,7 @@ export function FinancePanel({
         text: "Não foi possível preparar a operação.",
       });
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -238,6 +266,40 @@ export function FinancePanel({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (editTarget) {
+      const target = editTarget;
+      await prepare(
+        target.kind === "reversal"
+          ? {
+              commandId: crypto.randomUUID(),
+              type: "reverse_transaction",
+              payload: {
+                transactionId: target.id,
+                reason: String(form.get("reason")).trim(),
+              },
+            }
+          : target.kind === "account"
+            ? {
+                commandId: crypto.randomUUID(),
+                type: "update_account",
+                payload: {
+                  accountId: target.id,
+                  expectedVersion: target.version,
+                  name: String(form.get("name")).trim(),
+                },
+              }
+            : {
+                commandId: crypto.randomUUID(),
+                type: "update_category",
+                payload: {
+                  categoryId: target.id,
+                  expectedVersion: target.version,
+                  name: String(form.get("name")).trim(),
+                },
+              },
+      );
+      return;
+    }
     const commandId = crypto.randomUUID();
     const visibility = String(form.get("visibility") ?? "household") as
       "household" | "private";
@@ -327,23 +389,45 @@ export function FinancePanel({
   }
 
   async function confirm() {
-    if (!proposal) return;
+    if (!proposal || inFlight.current) return;
+    inFlight.current = true;
+    pendingConfirmation.current = true;
     setBusy(true);
+    setNotice(null);
     try {
       await gateway.confirmFinanceCommand({
         commandId: proposal.commandId,
         proposalId: proposal.proposalId,
         confirmationHash: proposal.commandHash,
       });
+      pendingConfirmation.current = false;
+      setUncertain(false);
       setProposal(null);
+      setEditorOpen(false);
+      setEditTarget(null);
       setNotice({ kind: "success", text: "Operação financeira confirmada." });
       await reload();
-    } catch {
-      setNotice({
-        kind: "error",
-        text: "A confirmação expirou ou os dados mudaram. Revise novamente.",
-      });
+    } catch (error) {
+      if (error instanceof GatewayError && error.kind === "conflict") {
+        pendingConfirmation.current = false;
+        setUncertain(false);
+        setProposal(null);
+        setEditorOpen(false);
+        setEditTarget(null);
+        await reload();
+        setNotice({
+          kind: "error",
+          text: "Os dados mudaram ou a revisão venceu. Revise novamente.",
+        });
+      } else {
+        setUncertain(true);
+        setNotice({
+          kind: "error",
+          text: "O resultado ainda não foi verificado. Verifique a mesma confirmação antes de iniciar outra operação.",
+        });
+      }
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -377,58 +461,81 @@ export function FinancePanel({
     setNotice(null);
   }
 
-  function renameAccount(id: string, version: number, currentName: string) {
-    const name = window.prompt("Novo nome da conta", currentName)?.trim();
-    if (!name || name === currentName) return;
-    void prepare({
-      commandId: crypto.randomUUID(),
-      type: "update_account",
-      payload: { accountId: id, expectedVersion: version, name },
-    });
+  function renameAccount(id: string, version: number, name: string) {
+    setEditTarget({ id, version, name, kind: "account" });
+    setEditorOpen(true);
   }
-
-  function renameCategory(id: string, version: number, currentName: string) {
-    const name = window.prompt("Novo nome da categoria", currentName)?.trim();
-    if (!name || name === currentName) return;
-    void prepare({
-      commandId: crypto.randomUUID(),
-      type: "update_category",
-      payload: { categoryId: id, expectedVersion: version, name },
-    });
+  function renameCategory(id: string, version: number, name: string) {
+    setEditTarget({ id, version, name, kind: "category" });
+    setEditorOpen(true);
   }
+  const navigation = (
+    <nav className="finance-workspace-nav" aria-label="Seções financeiras">
+      {(
+        [
+          ...(sharingEnabled ? [["shared", "Finanças"]] : []),
+          ["overview", "Resumo de contas"],
+          ["transactions", "Lançamentos"],
+          ["parameters", "Cadastros"],
+          ["planning", "Planejamento"],
+        ] as [FinanceArea, string][]
+      ).map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={area === value}
+          disabled={
+            busy || uncertain || confirmationPending || proposal !== null
+          }
+          onClick={() => changeArea(value)}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+  const addButton = (value: string) => (
+    <button
+      type="button"
+      className="finance-icon-button"
+      aria-label={editorTitles[value]}
+      title={editorTitles[value]}
+      disabled={busy || loading}
+      onClick={() => openEditor(value)}
+    >
+      <TaskIcon name="plus" />
+    </button>
+  );
 
-  if (!active && !confirmationPending) return null;
+  if (!active && !confirmationPending && !pendingConfirmation.current)
+    return null;
   if (area === "shared")
     return (
-      <div hidden={!active}>
+      <div className="finance-workspace" hidden={!active}>
         <FinanceSharingPanel
           gateway={gateway}
+          navigation={navigation}
           active={active}
           onPendingChange={setConfirmationPending}
-          onLegacy={() => setArea("overview")}
+          onLegacy={() => changeArea("parameters")}
         />
       </div>
     );
 
   return (
     <section
-      className="finance-section"
+      hidden={!active}
+      className="finance-section finance-workspace"
       id="financas"
       aria-labelledby="finance-title"
     >
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Finanças</p>
-          <h2 id="finance-title">Gestão financeira</h2>
+          <h2 id="finance-title">Finanças</h2>
         </div>
-        <strong>{formatMinor(balance)}</strong>
       </div>
-      {sharingEnabled && (
-        <button type="button" onClick={() => setArea("shared")}>
-          Despesas e acertos da casa
-        </button>
-      )}
-      {notice && (
+      {navigation}
+      {notice && !editorOpen && !proposal && (
         <p
           className={`notice ${notice.kind}`}
           role={notice.kind === "error" ? "alert" : "status"}
@@ -436,53 +543,26 @@ export function FinancePanel({
           {notice.text}
         </p>
       )}
-      <nav className="finance-tabs" aria-label="Seções financeiras">
-        <button
-          type="button"
-          className={area === "overview" ? "active" : undefined}
-          aria-pressed={area === "overview"}
-          onClick={() => changeArea("overview")}
-        >
-          Visão geral
-        </button>
-        <button
-          type="button"
-          className={area === "transactions" ? "active" : undefined}
-          aria-pressed={area === "transactions"}
-          onClick={() => changeArea("transactions")}
-        >
-          Lançamentos
-        </button>
-        <button
-          type="button"
-          className={area === "parameters" ? "active" : undefined}
-          aria-pressed={area === "parameters"}
-          onClick={() => changeArea("parameters")}
-        >
-          Cadastros
-        </button>
-        <button
-          type="button"
-          className={area === "planning" ? "active" : undefined}
-          aria-pressed={area === "planning"}
-          onClick={() => changeArea("planning")}
-        >
-          Planejamento
-        </button>
-      </nav>
       {area === "overview" && (
         <section className="finance-overview" aria-label="Resumo financeiro">
           <div className="finance-overview-heading">
             <div>
-              <p className="eyebrow">Seu mês em contexto</p>
-              <h3>O que merece sua atenção</h3>
+              <h3>Resumo das contas</h3>
+              <p className="finance-scope-note">
+                Lançamentos das contas cadastradas. Consulte as compras da casa
+                em Finanças e os pagamentos vinculados em Meu financeiro →
+                Movimentos.
+              </p>
             </div>
             <button
               type="button"
               className="primary-button"
-              onClick={() => changeArea("transactions")}
+              onClick={() => {
+                changeArea("transactions");
+                openEditor("transaction");
+              }}
             >
-              Registrar lançamento
+              <TaskIcon name="plus" /> Lançamento
             </button>
           </div>
           <div className="finance-summary-grid">
@@ -594,38 +674,15 @@ export function FinancePanel({
           </article>
         </section>
       )}
-      {area !== "overview" && (
+      {area === "transactions" && (
         <>
           <div className="finance-toolbar">
-            <label>
-              {area === "transactions"
-                ? "Novo lançamento"
-                : area === "parameters"
-                  ? "Novo cadastro"
-                  : "Novo planejamento"}
-              <select
-                aria-label="Nova operação"
-                value={mode}
-                onChange={(e) => setMode(e.target.value)}
-              >
-                {area === "transactions" && (
-                  <option value="transaction">Receita ou despesa</option>
-                )}
-                {area === "parameters" && (
-                  <>
-                    <option value="account">Conta</option>
-                    <option value="category">Categoria</option>
-                  </>
-                )}
-                {area === "planning" && (
-                  <>
-                    <option value="budget">Orçamento</option>
-                    <option value="recurrence">Recorrência</option>
-                    <option value="installment">Parcelamento</option>
-                  </>
-                )}
-              </select>
-            </label>
+            {area === "transactions" && (
+              <div className="parameter-heading">
+                <h3>Lançamentos</h3>
+                {addButton("transaction")}
+              </div>
+            )}
             <div>
               <button
                 onClick={() => downloadFinanceExport("json", exportRows)}
@@ -641,134 +698,6 @@ export function FinancePanel({
               </button>
             </div>
           </div>
-          <form className="finance-form" onSubmit={submit}>
-            {(mode === "account" || mode === "category") && (
-              <label>
-                Nome
-                <input name="name" required maxLength={120} />
-              </label>
-            )}
-            {mode === "account" && (
-              <label>
-                Tipo
-                <select name="accountType">
-                  <option value="checking">Conta corrente</option>
-                  <option value="savings">Poupança</option>
-                  <option value="cash">Dinheiro</option>
-                  <option value="credit_card">Cartão</option>
-                  <option value="other">Outra</option>
-                </select>
-              </label>
-            )}
-            {mode === "category" && (
-              <label>
-                Finalidade
-                <select name="kind">
-                  <option value="both">Receita e despesa</option>
-                  <option value="expense">Despesa</option>
-                  <option value="income">Receita</option>
-                </select>
-              </label>
-            )}
-            {needsAccount && (
-              <label>
-                Conta
-                <select name="accountId" required>
-                  <option value="">Selecione</option>
-                  {activeAccounts.map((a) => (
-                    <option value={a.id} key={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {needsValue && (
-              <>
-                <label>
-                  Categoria
-                  <select name="categoryId" required={mode === "budget"}>
-                    <option value="">Sem categoria</option>
-                    {activeCategories.map((c) => (
-                      <option value={c.id} key={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Valor (R$)
-                  <input
-                    name="amount"
-                    type="number"
-                    min="0.01"
-                    max="90071992547409.91"
-                    step="0.01"
-                    required
-                  />
-                </label>
-              </>
-            )}
-            {["transaction", "recurrence"].includes(mode) && (
-              <label>
-                Tipo
-                <select name="direction">
-                  <option value="expense">Despesa</option>
-                  <option value="income">Receita</option>
-                </select>
-              </label>
-            )}
-            {["transaction", "recurrence", "installment"].includes(mode) && (
-              <label>
-                Descrição
-                <input name="description" required maxLength={500} />
-              </label>
-            )}
-            {mode === "budget" && (
-              <label>
-                Mês
-                <input name="month" type="month" required />
-              </label>
-            )}
-            {["transaction", "recurrence", "installment"].includes(mode) && (
-              <label>
-                {mode === "transaction" ? "Data" : "Primeira data"}
-                <input name="date" type="date" required />
-              </label>
-            )}
-            {mode === "recurrence" && (
-              <label>
-                Frequência
-                <select name="frequency">
-                  <option value="monthly">Mensal</option>
-                  <option value="weekly">Semanal</option>
-                  <option value="yearly">Anual</option>
-                </select>
-              </label>
-            )}
-            {mode === "installment" && (
-              <label>
-                Parcelas
-                <input
-                  name="installmentCount"
-                  type="number"
-                  min="2"
-                  max="120"
-                  required
-                />
-              </label>
-            )}
-            <label>
-              Visibilidade
-              <select name="visibility">
-                <option value="household">Compartilhada</option>
-                <option value="private">Privada</option>
-              </select>
-            </label>
-            <button className="primary-button" disabled={busy || loading}>
-              {busy ? "Preparando…" : "Revisar operação"}
-            </button>
-          </form>
         </>
       )}
       {area === "parameters" && (
@@ -778,10 +707,9 @@ export function FinancePanel({
         >
           <div className="parameter-heading">
             <div>
-              <p className="eyebrow">Parâmetros</p>
               <h3>Contas</h3>
             </div>
-            <small>Define onde o dinheiro entra ou sai.</small>
+            {addButton("account")}
           </div>
           <div className="parameter-grid">
             {activeAccounts.length === 0 ? (
@@ -802,6 +730,7 @@ export function FinancePanel({
                   </div>
                   <div className="parameter-actions">
                     <button
+                      disabled={busy || uncertain || proposal !== null}
                       type="button"
                       onClick={() =>
                         renameAccount(account.id, account.version, account.name)
@@ -810,6 +739,7 @@ export function FinancePanel({
                       Renomear
                     </button>
                     <button
+                      disabled={busy || uncertain || proposal !== null}
                       type="button"
                       className="danger-text"
                       onClick={() =>
@@ -832,10 +762,9 @@ export function FinancePanel({
           </div>
           <div className="parameter-heading">
             <div>
-              <p className="eyebrow">Classificação</p>
               <h3>Categorias</h3>
             </div>
-            <small>Explica para onde o dinheiro foi ou de onde veio.</small>
+            {addButton("category")}
           </div>
           <div className="parameter-grid">
             {activeCategories.length === 0 ? (
@@ -854,6 +783,7 @@ export function FinancePanel({
                   </div>
                   <div className="parameter-actions">
                     <button
+                      disabled={busy || uncertain || proposal !== null}
                       type="button"
                       onClick={() =>
                         renameCategory(
@@ -866,6 +796,7 @@ export function FinancePanel({
                       Renomear
                     </button>
                     <button
+                      disabled={busy || uncertain || proposal !== null}
                       type="button"
                       className="danger-text"
                       onClick={() =>
@@ -886,13 +817,6 @@ export function FinancePanel({
               ))
             )}
           </div>
-          <aside className="finance-model-note">
-            <strong>Tipos de lançamento</strong>
-            <p>
-              Receita e despesa são tipos estruturais. Contas e categorias são
-              personalizáveis e podem ser reutilizadas em todos os lançamentos.
-            </p>
-          </aside>
         </section>
       )}
       {area === "transactions" && (
@@ -922,13 +846,13 @@ export function FinancePanel({
                   !reversedTransactionIds.has(item.id) && (
                     <button
                       onClick={() => {
-                        const reason = window.prompt("Motivo do estorno");
-                        if (reason)
-                          void prepare({
-                            commandId: crypto.randomUUID(),
-                            type: "reverse_transaction",
-                            payload: { transactionId: item.id, reason },
-                          });
+                        setEditTarget({
+                          id: item.id,
+                          version: 0,
+                          name: "",
+                          kind: "reversal",
+                        });
+                        setEditorOpen(true);
                       }}
                     >
                       Estornar
@@ -939,16 +863,249 @@ export function FinancePanel({
           )}
         </div>
       )}
-      {proposal && (
-        <div className="modal-backdrop" role="presentation">
-          <section
-            className="confirm-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="confirm-title"
+
+      {area === "planning" && (
+        <section
+          className="finance-planning sharing-surface"
+          aria-label="Planejamento financeiro"
+        >
+          <div className="parameter-heading">
+            <div>
+              <h3>Orçamentos</h3>
+              <p>Limites de gastos por categoria e mês.</p>
+            </div>
+            {addButton("budget")}
+          </div>
+          {data.budgets.length === 0 ? (
+            <p className="muted">Nenhum orçamento cadastrado.</p>
+          ) : (
+            data.budgets.map((item) => (
+              <div className="finance-planning-row" key={item.id}>
+                <div>
+                  <strong>
+                    {data.categories.find(
+                      (category) => category.id === item.categoryId,
+                    )?.name ?? "Categoria"}
+                  </strong>
+                  <small>
+                    {item.month.slice(0, 7).split("-").reverse().join("/")}
+                  </small>
+                </div>
+                <strong>{formatMinor(item.amountMinor)}</strong>
+              </div>
+            ))
+          )}
+          <div className="parameter-heading">
+            <div>
+              <h3>Recorrências</h3>
+              <p>Receitas e despesas que se repetem.</p>
+            </div>
+            {addButton("recurrence")}
+          </div>
+          {data.recurrences.length === 0 ? (
+            <p className="muted">Nenhuma recorrência cadastrada.</p>
+          ) : (
+            data.recurrences.map((item) => (
+              <div className="finance-planning-row" key={item.id}>
+                <div>
+                  <strong>{item.description}</strong>
+                  <small>
+                    Próxima: {item.nextDueOn.split("-").reverse().join("/")}
+                  </small>
+                </div>
+                <strong>{formatMinor(item.amountMinor)}</strong>
+              </div>
+            ))
+          )}
+          <div className="parameter-heading">
+            <div>
+              <h3>Parcelamentos</h3>
+              <p>Distribua uma despesa entre os próximos meses.</p>
+            </div>
+            {addButton("installment")}
+          </div>
+        </section>
+      )}
+      <TaskCardDialog
+        open={active && (editorOpen || proposal !== null)}
+        title={
+          proposal
+            ? "Revise antes de confirmar"
+            : editTarget
+              ? editTarget.kind === "reversal"
+                ? "Estornar lançamento"
+                : "Renomear cadastro"
+              : (editorTitles[mode] ?? "Novo lançamento")
+        }
+        busy={busy || uncertain}
+        className="finance-workspace finance-editor"
+        onClose={() => {
+          if (pendingConfirmation.current || inFlight.current || busy) return;
+          setEditorOpen(false);
+          setProposal(null);
+          setEditTarget(null);
+          setNotice(null);
+        }}
+      >
+        {editorOpen && (
+          <form
+            className="task-dialog-fields finance-editor-form"
+            onSubmit={submit}
+            hidden={proposal !== null}
           >
-            <p className="eyebrow">Confirmação obrigatória</p>
-            <h3 id="confirm-title">Revise antes de confirmar</h3>
+            {notice && <p role="alert">{notice.text}</p>}
+            {editTarget ? (
+              <label>
+                {editTarget.kind === "reversal" ? "Motivo do estorno" : "Nome"}
+                <input
+                  name={editTarget.kind === "reversal" ? "reason" : "name"}
+                  defaultValue={editTarget.name}
+                  required
+                  maxLength={editTarget.kind === "reversal" ? 500 : 120}
+                />
+              </label>
+            ) : (
+              <>
+                {(mode === "account" || mode === "category") && (
+                  <label>
+                    Nome
+                    <input name="name" required maxLength={120} />
+                  </label>
+                )}
+                {mode === "account" && (
+                  <label>
+                    Tipo
+                    <select name="accountType">
+                      <option value="checking">Conta corrente</option>
+                      <option value="savings">Poupança</option>
+                      <option value="cash">Dinheiro</option>
+                      <option value="credit_card">Cartão</option>
+                      <option value="other">Outra</option>
+                    </select>
+                  </label>
+                )}
+                {mode === "category" && (
+                  <label>
+                    Finalidade
+                    <select name="kind">
+                      <option value="both">Receita e despesa</option>
+                      <option value="expense">Despesa</option>
+                      <option value="income">Receita</option>
+                    </select>
+                  </label>
+                )}
+                {needsAccount && (
+                  <label>
+                    Conta
+                    <select name="accountId" required>
+                      <option value="">Selecione</option>
+                      {activeAccounts.map((a) => (
+                        <option value={a.id} key={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {needsValue && (
+                  <>
+                    <label>
+                      Categoria
+                      <select name="categoryId" required={mode === "budget"}>
+                        <option value="">Sem categoria</option>
+                        {activeCategories.map((c) => (
+                          <option value={c.id} key={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Valor (R$)
+                      <input
+                        name="amount"
+                        type="number"
+                        min="0.01"
+                        max="90071992547409.91"
+                        step="0.01"
+                        required
+                      />
+                    </label>
+                  </>
+                )}
+                {["transaction", "recurrence"].includes(mode) && (
+                  <label>
+                    Tipo
+                    <select name="direction">
+                      <option value="expense">Despesa</option>
+                      <option value="income">Receita</option>
+                    </select>
+                  </label>
+                )}
+                {["transaction", "recurrence", "installment"].includes(
+                  mode,
+                ) && (
+                  <label>
+                    Descrição
+                    <input name="description" required maxLength={500} />
+                  </label>
+                )}
+                {mode === "budget" && (
+                  <label>
+                    Mês
+                    <input name="month" type="month" required />
+                  </label>
+                )}
+                {["transaction", "recurrence", "installment"].includes(
+                  mode,
+                ) && (
+                  <label>
+                    {mode === "transaction" ? "Data" : "Primeira data"}
+                    <input name="date" type="date" required />
+                  </label>
+                )}
+                {mode === "recurrence" && (
+                  <label>
+                    Frequência
+                    <select name="frequency">
+                      <option value="monthly">Mensal</option>
+                      <option value="weekly">Semanal</option>
+                      <option value="yearly">Anual</option>
+                    </select>
+                  </label>
+                )}
+                {mode === "installment" && (
+                  <label>
+                    Parcelas
+                    <input
+                      name="installmentCount"
+                      type="number"
+                      min="2"
+                      max="120"
+                      required
+                    />
+                  </label>
+                )}
+                <label>
+                  Visibilidade
+                  <select name="visibility">
+                    <option value="household">Compartilhada</option>
+                    <option value="private">Privada</option>
+                  </select>
+                </label>
+              </>
+            )}
+            <div className="task-dialog-actions">
+              <DialogCloseButton disabled={busy}>Cancelar</DialogCloseButton>
+              <button className="primary-button" disabled={busy || loading}>
+                {busy ? "Preparando…" : "Revisar operação"}
+              </button>
+            </div>
+          </form>
+        )}
+        {proposal && (
+          <div className="task-dialog-fields">
+            {notice && <p role="alert">{notice.text}</p>}
             <p>{proposal.summary}</p>
             <dl className="finance-review">
               {Object.entries(proposal.review).map(([key, value]) => (
@@ -970,21 +1127,24 @@ export function FinancePanel({
                 </div>
               ))}
             </dl>
-            <div>
-              <button onClick={() => setProposal(null)} disabled={busy}>
-                Cancelar
+            <div className="task-dialog-actions">
+              <button
+                onClick={() => setProposal(null)}
+                disabled={busy || uncertain}
+              >
+                Voltar
               </button>
               <button
                 className="primary-button"
                 onClick={() => void confirm()}
                 disabled={busy}
               >
-                Confirmar operação
+                {uncertain ? "Verificar confirmação" : "Confirmar operação"}
               </button>
             </div>
-          </section>
-        </div>
-      )}
+          </div>
+        )}
+      </TaskCardDialog>
     </section>
   );
 }
