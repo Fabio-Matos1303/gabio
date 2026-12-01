@@ -57,3 +57,20 @@ O usuário especificou lápis e lixeira para substituir os textos Renomear e Arq
 ## Autorização de publicação
 
 Em 2026-12-01 o usuário encerrou a suspensão ao solicitar explicitamente subir esta rodada para produção. Fetch confirmou main remota em 81b087b, incluindo entregas posteriores de Tarefas e scrollbars. Integrar essa versão antes da publicação, preservando as alterações remotas. A versão preparada desta rodada será finance-ui-2026.12.01.3. Commit, checks e disponibilidade finais serão registrados após deploy.
+
+
+## Publicação verificada — finance-ui-2026.12.01.3
+
+Rodada autorizada pelo usuário e publicada em 2026-12-01. A [PR 7](https://github.com/Fabio-Matos1303/gabio/pull/7) reuniu os refinamentos no commit 97934b8b8e0f5ea0c10eeeebf7e3d18b0d37b45e. Main remota 81b087be25d73d7bf11d66fe7d3ea9c023158b42 foi integrada antes do release, preservando entregas de Tarefas, checklist e scrollbars. A árvore original foi preservada.
+
+[CI da PR](https://github.com/Fabio-Matos1303/gabio/actions/runs/46730489706): application, database-security e Workers Builds: gabio aprovados; Supabase Preview dispensado. pnpm verify completo e Deno check aprovados, incluindo os 29 arquivos de testes web e testes dos demais pacotes. TypeScript web, ESLint, Prettier e build PWA locais também aprovados após integrar a main. O build conserva o aviso de bundle acima de 500 kB.
+
+QA financeira sintética repetida sobre a fonte integrada: 360 × 800 primeiro, 768 × 1024, 1366 × 768 e 1920 × 1080. Formulários de planejamento, categoria inline, salvamento direto, foco, texto a 200%, fallback opaco, teclado simulado no mobile e axe aprovados nos estados exercitados. Ícones e ação de adicionar foram conferidos nos quatro tamanhos na etapa anterior. Revisões de segurança independentes sem bloqueadores, conforme os registros acima. Não houve teste em aparelho físico, leitor de tela real ou escrita na API financeira nesta rodada.
+
+Commit da aplicação publicado em main: cadbdd4ad8e5fdf5386eec9493b6b08d8e229c38. [CI pós-integração](https://github.com/Fabio-Matos1303/gabio/actions/runs/46730944951) aprovado, tanto application quanto database-security, sem necessidade de repetição. Cloudflare e Supabase Preview também aprovados.
+
+URL verificada: https://gabio.fabiosmo123.workers.dev/#financas em 2026-12-01 às 16:53:05 America/Bahia (19:53:05 UTC). /version.json confirmou finance-ui-2026.12.01.3 e scope household-personal-finance. HTTP 200 em /, /version.json, /manifest.webmanifest, /sw.js, /registerSW.js, /assets/index-qYrFtrAD.js e /assets/index-DiOHNtFg.css. Bundle contém versão nova, salvamento direto, criação de categoria no planejamento e list_tasks_page_v4 preservada; CSS mantém os estilos de scrollbar herdados da main.
+
+Chrome anônimo novo em 360 × 800 abriu a rota financeira, exibiu Entrar no Gabio e registrou zero erros de página. Não houve autenticação com conta real nem operação financeira em produção. Evidência sintética/pública local ignorada: test-results/finance-entry/production-release-3.json.
+
+Este registro final e o status do ADR-026 são enviados em commit posterior ao deploy, sem mudança adicional de aplicação. A publicação desta rodada substitui sua suspensão anterior; os registros locais anteriores permanecem como histórico da revisão.

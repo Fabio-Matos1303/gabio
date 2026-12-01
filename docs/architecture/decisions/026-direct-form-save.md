@@ -1,7 +1,7 @@
 # ADR-026: Salvamento direto de formulários
 
 - Data: 2026-12-01.
-- Status: aceito por solicitação explícita do usuário; implementação local, sem autorização de publicação nesta rodada.
+- Status: aceito por solicitação explícita do usuário; conjunto autorizado e publicado em 2026-12-01, versão finance-ui-2026.12.01.3.
 - Complementa ADR-006 e ADR-025.
 
 ## Decisão
