@@ -22,6 +22,7 @@ import { formatMinor } from "../lib/finance-format.js";
 import { TaskCardDialog } from "./TaskCardDialog.js";
 import { TaskIcon } from "./TaskIcon.js";
 import { FinanceNavigation } from "./FinanceNavigation.js";
+import { FinanceUpcomingPlans } from "./FinanceUpcomingPlans.js";
 import { FinanceCategoryField } from "./FinanceCategoryField.js";
 import { percent } from "./FinanceSplitPreferenceDialog.js";
 
@@ -63,6 +64,7 @@ export function FinancePlanningPanel({
     [busy, setBusy] = useState(false),
     [uncertain, setUncertain] = useState(false);
   const [directSave, setDirectSave] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [notice, setNotice] = useState(""),
     [mode, setMode] = useState<Mode>(null),
     [selected, setSelected] = useState<PlanningItem | null>(null);
@@ -96,6 +98,7 @@ export function FinancePlanningPanel({
       ]);
       if (mounted.current && id === generation.current) {
         setData(result);
+        setRefreshKey((value) => value + 1);
         setPreference(splitPreference);
       }
     } catch {
@@ -444,6 +447,13 @@ export function FinancePlanningPanel({
               </ul>
             )}
           </section>
+          <FinanceUpcomingPlans
+            key={refreshKey}
+            gateway={gateway}
+            month={month}
+            disabled={blocked}
+            onMonth={setMonth}
+          />
           <details className="finance-help">
             <summary>Como as previsões são consideradas</summary>
             <p>

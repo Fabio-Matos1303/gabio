@@ -4,9 +4,75 @@
   padding: 8px;
   min-width: 0;
 }
+
+.finance-balance-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.finance-operation-dialog .integration-help-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.finance-upcoming-month + .finance-upcoming-month {
+  border-top: 1px solid #c2cbc3;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.finance-upcoming-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.finance-upcoming-heading h4 {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.finance-upcoming-heading .finance-text-action {
+  margin-left: auto;
+}
+.finance-upcoming-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.finance-upcoming-items li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 12px;
+}
+.finance-upcoming-items li + li {
+  border-top: 1px solid #c2cbc3;
+}
+.finance-upcoming-items span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.finance-upcoming-items small {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+@media (min-width: 640px) {
+  .finance-upcoming-heading h4 {
+    flex: 1;
+  }
+}
 .finance-workspace > .section-heading {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin: 0;

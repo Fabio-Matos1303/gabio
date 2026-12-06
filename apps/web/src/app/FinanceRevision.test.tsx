@@ -163,6 +163,85 @@ function panel(g: ReturnType<typeof gateway>) {
   );
 }
 describe("simplified finance workspace", () => {
+  it("shows a newly saved next-month bill in the future section without changing the selected month", async () => {
+    const g = gateway();
+    let saved = false;
+    g.readFinancePlanning.mockImplementation(
+      async ({ month }: { month: string }) => ({
+        ...overview,
+        month,
+        items:
+          saved && month === "2026-12"
+            ? [
+                {
+                  ...overview.items[0]!,
+                  description: "Conta futura sintética",
+                  dueOn: "2026-12-05",
+                  cadence: "once" as const,
+                },
+              ]
+            : [],
+        plannedMinor: saved && month === "2026-12" ? "8000" : "0",
+      }),
+    );
+    g.confirmFinancePlanning.mockImplementation(
+      async (c: FinanceCommandConfirmation) => {
+        saved = true;
+        return {
+          schemaVersion: 1,
+          commandId: c.commandId,
+          commandHash: c.confirmationHash,
+          replayed: false,
+          resourceId: id,
+        };
+      },
+    );
+    render(panel(g));
+    await screen.findByText("Nenhuma conta prevista neste mês.");
+    fireEvent.click(screen.getByRole("button", { name: "Conta prevista" }));
+    fireEvent.change(screen.getByLabelText("Descrição"), {
+      target: { value: "Conta futura sintética" },
+    });
+    fireEvent.change(screen.getByLabelText("Valor (R$)"), {
+      target: { value: "80,00" },
+    });
+    fireEvent.change(screen.getByLabelText("Primeiro vencimento"), {
+      target: { value: "2026-12-05" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await screen.findByText("Planejamento atualizado.");
+    const future = await screen.findByRole("region", {
+      name: "dezembro de 2026",
+    });
+    expect(
+      await within(future).findByText("Conta futura sintética"),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Mês")).toHaveValue("2026-11");
+    expect(screen.getByText("Nenhuma conta prevista neste mês.")).toBeVisible();
+  });
+  it("keeps balance explanations in contextual help instead of permanent modal text", async () => {
+    const g = gateway();
+    render(<FinancePanel gateway={g as unknown as AppGateway} />);
+    const view = await screen.findByRole("button", { name: "Ver acerto" });
+    fireEvent.click(view);
+    const dialog = screen.getByRole("dialog", { name: "Acerto entre vocês" });
+    expect(
+      within(dialog).queryByRole("heading", { name: "Acerto acumulado" }),
+    ).toBeNull();
+    expect(within(dialog).queryByRole("tooltip")).toBeNull();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Como o acerto é calculado" }),
+    );
+    expect(within(dialog).getByRole("tooltip")).toHaveTextContent(
+      "Saldo de todo o histórico",
+    );
+    fireEvent.keyDown(
+      within(dialog).getByRole("button", { name: "Como o acerto é calculado" }),
+      { key: "Escape" },
+    );
+    expect(within(dialog).queryByRole("tooltip")).toBeNull();
+    expect(dialog).toBeVisible();
+  });
   it("saves a forecast in one action without requiring accounts or categories", async () => {
     const g = gateway();
     render(panel(g));
