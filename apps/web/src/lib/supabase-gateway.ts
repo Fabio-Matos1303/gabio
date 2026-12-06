@@ -1,4 +1,10 @@
 import {
+  planningQuerySchema,
+  planningCommandSchema,
+  planningOverviewSchema,
+  planningProposalSchema,
+  planningReceiptSchema,
+  type PlanningCommand,
   householdFinanceQuerySchema,
   householdFinanceOverviewSchema,
   splitPreferenceSchema,
@@ -788,6 +794,49 @@ export class SupabaseGateway implements AppGateway {
         error.code === "40001" ? "conflict" : "generic",
       );
     return householdFinanceOverviewSchema.parse(data);
+  }
+  async readFinancePlanning(query: { month: string }) {
+    const { data, error } = await this.configuredClient().rpc(
+      "read_finance_planning",
+      { query: planningQuerySchema.parse(query) },
+    );
+    if (error)
+      throw new GatewayError(
+        "Não foi possível carregar o planejamento. Tente novamente.",
+      );
+    return planningOverviewSchema.parse(data);
+  }
+  async prepareFinancePlanning(command: PlanningCommand) {
+    const { data, error } = await this.configuredClient().rpc(
+      "prepare_finance_planning",
+      { command: planningCommandSchema.parse(command) },
+    );
+    if (error)
+      throw new GatewayError(
+        "Não foi possível preparar o planejamento. Confira os dados e atualize a lista.",
+        error.code === "40001" ? "conflict" : "generic",
+      );
+    return planningProposalSchema.parse(data);
+  }
+  async confirmFinancePlanning(confirmation: SharingConfirmation) {
+    const p = sharingConfirmationSchema.parse(confirmation);
+    const { data, error } = await this.configuredClient().rpc(
+      "confirm_finance_planning",
+      {
+        command_id: p.commandId,
+        proposal_id: p.proposalId,
+        confirmation_hash: p.confirmationHash,
+      },
+    );
+    if (error)
+      throw new GatewayError(
+        "Não foi possível verificar a operação de planejamento.",
+        ["40001", "42501"].includes(error.code) ||
+          error.message === "proposal_expired"
+          ? "conflict"
+          : "generic",
+      );
+    return planningReceiptSchema.parse(data);
   }
   async readOwnSplitPreference() {
     const { data, error } = await this.configuredClient().rpc(

@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type ReactNode,
 } from "react";
 import {
   sharingCommandSchema,
@@ -28,6 +27,10 @@ import "../finance-sharing.css";
 import { FinancePersonalPanel } from "./FinancePersonalPanel.js";
 import { FinanceHouseholdFilters } from "./FinanceHouseholdFilters.js";
 import { TaskIcon } from "./TaskIcon.js";
+import { TaskCardDialog } from "./TaskCardDialog.js";
+import { FinanceNavigation } from "./FinanceNavigation.js";
+import { FinancePlanningPanel } from "./FinancePlanningPanel.js";
+import { FinanceCategoryField } from "./FinanceCategoryField.js";
 import {
   FinanceSplitPreferenceDialog,
   percent,
@@ -37,7 +40,7 @@ import {
   type AmendmentRequest,
 } from "./FinanceAmendmentDialog.js";
 
-type FormMode = "expense" | "settlement" | "detail" | null;
+type FormMode = "expense" | "settlement" | "detail" | "balance" | null;
 const todayInHousehold = () =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Bahia",
@@ -49,13 +52,11 @@ const todayInHousehold = () =>
 export function FinanceSharingPanel({
   gateway,
   onLegacy,
-  navigation,
   active = true,
   onPendingChange,
 }: {
   gateway: AppGateway;
-  onLegacy: () => void;
-  navigation?: ReactNode;
+  onLegacy: (area?: "parameters" | "planning" | "transactions") => void;
   active?: boolean;
   onPendingChange?: ((pending: boolean) => void) | undefined;
 }) {
@@ -75,7 +76,10 @@ export function FinanceSharingPanel({
   const [directSave, setDirectSave] = useState(false);
   const [proposal, setProposal] = useState<SharingProposal | null>(null);
   const [uncertain, setUncertain] = useState(false);
-  const [context, setContext] = useState<"household" | "own">("household");
+  const [context, setContext] = useState<"household" | "own" | "planning">(
+    "household",
+  );
+  const [moreOpen, setMoreOpen] = useState(false);
   const [filters, setFilters] = useState({
     kind: "all" as "all" | "expense" | "settlement",
     categoryId: null as string | null,
@@ -92,7 +96,7 @@ export function FinanceSharingPanel({
   const request = useRef(0);
   const mounted = useRef(false);
   const inFlight = useRef(false);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const categoryPending = useRef(false);
 
   const reload = useCallback(async () => {
     const generation = ++request.current;
@@ -140,18 +144,13 @@ export function FinanceSharingPanel({
       request.current++;
     };
   }, [reload]);
-  useEffect(() => {
-    if (active && mode && dialog.current && !dialog.current.open)
-      dialog.current.showModal();
-    if ((!active || !mode) && dialog.current?.open) dialog.current.close();
-  }, [mode, active]);
 
   const name = (id: string) =>
     data?.members.find((m) => m.userId === id)?.displayName ?? "Membro";
   const ownCredit = BigInt(data?.creditMinor ?? "0");
   const other = data?.members.find((m) => m.userId !== data.actorUserId);
   function closeDialog() {
-    if (inFlight.current || uncertain) return;
+    if (inFlight.current || uncertain || categoryPending.current) return;
     setMode(null);
     setProposal(null);
     setSelected(null);
@@ -160,6 +159,12 @@ export function FinanceSharingPanel({
   function open(next: FormMode, event: SharingEvent | null = null) {
     if (inFlight.current) return;
     setDraft({});
+    if (next === "settlement" && ownCredit < 0n) {
+      const total = -ownCredit;
+      setDraft({
+        amount: `${total / 100n},${(total % 100n).toString().padStart(2, "0")}`,
+      });
+    }
     setNotice(null);
     setProposal(null);
     setSplitMethod("equal");
@@ -382,8 +387,7 @@ export function FinanceSharingPanel({
         initialMonth={month}
         active={active}
         onPendingChange={onPendingChange}
-        onLegacy={onLegacy}
-        navigation={navigation}
+        onLegacy={() => onLegacy("parameters")}
         onHouse={(nextMonth) => {
           setContext("household");
           if (nextMonth === month) void reload();
@@ -392,8 +396,28 @@ export function FinanceSharingPanel({
       />
     );
 
+  if (context === "planning")
+    return (
+      <FinancePlanningPanel
+        gateway={gateway}
+        initialMonth={month}
+        active={active}
+        onPendingChange={onPendingChange}
+        onLegacy={() => onLegacy("planning")}
+        onHouse={(nextMonth) => {
+          setContext("household");
+          if (nextMonth === month) void reload();
+          else setMonth(nextMonth);
+        }}
+      />
+    );
+  const blocked =
+    busy || uncertain || mode !== null || preferenceOpen || amendment !== null;
   return (
-    <section className="sharing-panel" aria-labelledby="sharing-title">
+    <section
+      className="sharing-panel finance-workspace"
+      aria-labelledby="sharing-title"
+    >
       {preferenceOpen && preference && (
         <FinanceSplitPreferenceDialog
           gateway={gateway}
@@ -428,73 +452,91 @@ export function FinanceSharingPanel({
       )}
       <header className="section-heading finance-page-heading">
         <h2 id="sharing-title">Finanças</h2>
-        <div className="finance-tool-actions">
-          {!navigation && (
-            <button
-              type="button"
-              onClick={onLegacy}
-              aria-label="Contas e categorias"
-              title="Contas e categorias"
-              className="finance-icon-button"
-            >
-              <TaskIcon name="pencil" />
-            </button>
-          )}
-          {data && (
-            <button
-              type="button"
-              className="primary-button"
-              aria-label="Registrar despesa"
-              disabled={
-                data.members.length !== 2 ||
-                busy ||
-                mode !== null ||
-                preferenceOpen ||
-                amendment !== null
-              }
-              onClick={() => open("expense")}
-            >
-              <TaskIcon name="plus" /> Despesa
-            </button>
-          )}
-        </div>
+        <button
+          type="button"
+          className="primary-button"
+          aria-label="Registrar despesa"
+          disabled={!data || data.members.length !== 2 || blocked}
+          onClick={() => open("expense")}
+        >
+          <TaskIcon name="plus" /> Despesa
+        </button>
       </header>
-      {navigation}
-      <div className="finance-view-toolbar">
-        <nav className="sharing-context" aria-label="Visão financeira">
+      <FinanceNavigation
+        view="household"
+        month={month}
+        onMonth={(next) => {
+          setNotice(null);
+          setMonth(next);
+        }}
+        disabled={blocked}
+        onView={(next) => {
+          setContext(next);
+        }}
+        tools={
           <button
             type="button"
-            aria-pressed={context === "household"}
-            onClick={() => setContext("household")}
+            className="finance-icon-button"
+            aria-label="Mais opções de finanças"
+            title="Mais opções"
+            disabled={blocked}
+            onClick={() => setMoreOpen(true)}
           >
-            <TaskIcon name="home" /> Casa
+            <TaskIcon name="more" />
           </button>
+        }
+      />
+      <TaskCardDialog
+        open={active && moreOpen}
+        title="Mais opções de finanças"
+        onClose={() => setMoreOpen(false)}
+        className="finance-operation-dialog"
+      >
+        <div className="finance-dialog-body finance-more-actions">
           <button
             type="button"
-            aria-pressed={context === "own"}
-            onClick={() => setContext("own")}
+            onClick={() => {
+              setMoreOpen(false);
+              setContext("own");
+            }}
           >
             <TaskIcon name="person" />{" "}
             {gateway.readPersonalFinance
               ? "Meu financeiro"
               : "Minha participação"}
           </button>
-        </nav>
-        <label className="sharing-month">
-          Mês{" "}
-          <input
-            type="month"
-            value={month}
-            disabled={busy || mode !== null}
-            onChange={(event) => {
-              if (/^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value)) {
-                setNotice(null);
-                setMonth(event.target.value);
-              }
+          {gateway.prepareSplitPreference && gateway.confirmSplitPreference && (
+            <button
+              type="button"
+              disabled={!preference?.otherUserId}
+              onClick={() => {
+                setMoreOpen(false);
+                setPreferenceOpen(true);
+              }}
+            >
+              Minha divisão padrão
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setMoreOpen(false);
+              onLegacy("parameters");
             }}
-          />
-        </label>
-      </div>
+          >
+            Contas e categorias
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMoreOpen(false);
+              onLegacy("transactions");
+            }}
+          >
+            Histórico anterior
+          </button>
+        </div>
+      </TaskCardDialog>
       {notice && !mode && (
         <p role="status" className="notice">
           {notice}
@@ -508,52 +550,50 @@ export function FinanceSharingPanel({
         </button>
       ) : (
         <>
-          <div className="sharing-summary household-summary">
-            <section className="sharing-surface">
+          <section
+            className="sharing-surface finance-household-summary"
+            aria-label="Resumo da casa"
+          >
+            <div>
               <h3>
-                {context === "household"
-                  ? "Despesas da casa no mês"
-                  : "Minha participação no mês"}
+                {context === "own"
+                  ? "Minha participação no mês"
+                  : "Despesas da casa no mês"}
               </h3>
-              <p className="sharing-total">
+              <strong className="finance-month-total">
                 {formatMinor(
-                  context === "household"
-                    ? data.expenseMinor
-                    : data.ownShareMinor,
+                  context === "own" ? data.ownShareMinor : data.expenseMinor,
                 )}
-              </p>
-              <p>
-                {context === "household"
-                  ? "Compras e estornos do mês."
-                  : "Sua parte nas despesas da casa. Seus gastos pessoais continuam no histórico anterior."}
-              </p>
-
-              {data.members.length !== 2 && (
-                <p>Convide o segundo membro da casa para dividir despesas.</p>
-              )}
-            </section>
-            <section className="sharing-surface">
-              <h3>Acerto acumulado</h3>
-              <p className="sharing-total">
-                {formatMinor(ownCredit < 0n ? -ownCredit : ownCredit)}
-              </p>
-              <p>
-                {ownCredit > 0n
-                  ? "Você tem a receber."
-                  : ownCredit < 0n
-                    ? "Você tem a pagar."
-                    : "Nenhum valor a acertar."}
-              </p>
-
-              {ownCredit < 0n && (
-                <button type="button" onClick={() => open("settlement")}>
-                  <TaskIcon name="arrow" /> Registrar meu pagamento
-                </button>
-              )}
-            </section>
-          </div>
-          <section className="sharing-surface">
-            <h3>Lançamentos compartilhados</h3>
+              </strong>
+            </div>
+            <div className="finance-balance-line">
+              <div>
+                <h3>Acerto acumulado</h3>
+                <p>
+                  <strong>
+                    {formatMinor(ownCredit < 0n ? -ownCredit : ownCredit)}
+                  </strong>{" "}
+                  {ownCredit > 0n
+                    ? "Você tem a receber."
+                    : ownCredit < 0n
+                      ? "Você tem a pagar."
+                      : "Nenhum valor a acertar."}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="finance-text-action"
+                onClick={() => open("balance")}
+              >
+                Ver acerto
+              </button>
+            </div>
+            {data.members.length !== 2 && (
+              <p>Convide o segundo membro da casa para dividir despesas.</p>
+            )}
+          </section>
+          <section className="sharing-surface finance-ledger">
+            <h3>Lançamentos</h3>
             {gateway.readFinanceHousehold && (
               <FinanceHouseholdFilters
                 value={filters}
@@ -566,16 +606,12 @@ export function FinanceSharingPanel({
                 onChange={setFilters}
               />
             )}
-            {gateway.readFinanceHousehold && (
-              <p role="status">
-                {filters.search ||
-                filters.kind !== "all" ||
-                filters.categoryId ||
-                filters.payerUserId ||
-                filters.status !== "all"
-                  ? "Lista filtrada. Totais do mês preservados."
-                  : "Todos os lançamentos do mês."}
-              </p>
+            {(filters.search ||
+              filters.kind !== "all" ||
+              filters.categoryId ||
+              filters.payerUserId ||
+              filters.status !== "all") && (
+              <p role="status">Lista filtrada. Totais do mês preservados.</p>
             )}
             {entries.length === 0 ? (
               <p>Nenhum lançamento para o mês e os filtros selecionados.</p>
@@ -617,74 +653,41 @@ export function FinanceSharingPanel({
               </button>
             )}
           </section>
-          {gateway.prepareSplitPreference && gateway.confirmSplitPreference && (
-            <div className="finance-preference-row">
-              <div>
-                <strong>Minha divisão padrão</strong>
-                <span>
-                  {preference
-                    ? preference.applicable
-                      ? `${percent(preference.ownBasisPoints)}% para mim nas próximas compras`
-                      : "Participantes alterados · meio a meio"
-                    : "Atualize a Casa para carregar o padrão"}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="finance-icon-button"
-                aria-label="Configurar minha divisão"
-                title="Configurar minha divisão"
-                disabled={
-                  !preference?.otherUserId ||
-                  busy ||
-                  mode !== null ||
-                  amendment !== null
-                }
-                onClick={() => setPreferenceOpen(true)}
-              >
-                <TaskIcon name="filter" />
-              </button>
-            </div>
-          )}
-          <p>
-            Registros manuais, sem transferência bancária pelo aplicativo. O
-            histórico anterior não tem rateio presumido.
-          </p>
+          <details className="finance-help">
+            <summary>Sobre os registros e a divisão</summary>
+            <p>
+              Sua parte nas despesas do mês: {formatMinor(data.ownShareMinor)}.
+              O acerto considera todo o histórico compartilhado, incluindo
+              pagamentos entre vocês.
+            </p>
+            <p>
+              Registros manuais, sem transferência bancária pelo aplicativo. O
+              histórico anterior continua separado.
+            </p>
+          </details>
         </>
       )}
-      <dialog
-        ref={dialog}
-        className={`sharing-dialog${mode === "detail" && !proposal ? " finance-detail-dialog" : ""}`}
-        aria-labelledby="sharing-dialog-title"
-        onCancel={(event) => {
-          event.preventDefault();
-          closeDialog();
-        }}
-        onClose={() => {
-          if (active && !busy && !uncertain) setMode(null);
-        }}
+      <TaskCardDialog
+        open={active && mode !== null}
+        title={
+          proposal && !directSave
+            ? "Revise antes de confirmar"
+            : mode === "expense"
+              ? "Nova despesa da casa"
+              : mode === "settlement"
+                ? "Registrar meu pagamento"
+                : mode === "balance"
+                  ? "Acerto entre vocês"
+                  : "Detalhe do lançamento"
+        }
+        closeLabel="Fechar"
+        busy={busy || uncertain}
+        canClose={() => !inFlight.current && !uncertain}
+        onClose={closeDialog}
+        className="finance-operation-dialog"
       >
         {mode && data && (
-          <>
-            <header className="section-heading">
-              <h3 id="sharing-dialog-title">
-                {proposal && !directSave
-                  ? "Revise antes de confirmar"
-                  : mode === "expense"
-                    ? "Nova despesa da casa"
-                    : mode === "settlement"
-                      ? "Registrar meu pagamento"
-                      : "Detalhe do lançamento"}
-              </h3>
-              <button
-                type="button"
-                disabled={busy || uncertain}
-                onClick={closeDialog}
-                aria-label="Fechar"
-              >
-                ×
-              </button>
-            </header>
+          <div className="finance-dialog-body">
             {notice && (
               <p role="alert" className="notice">
                 {notice}
@@ -755,6 +758,55 @@ export function FinanceSharingPanel({
                   </button>
                 </div>
               </section>
+            ) : mode === "balance" ? (
+              <>
+                <h3>Acerto acumulado</h3>
+                <p>
+                  <strong>
+                    {formatMinor(ownCredit < 0n ? -ownCredit : ownCredit)}
+                  </strong>{" "}
+                  {ownCredit > 0n
+                    ? "a receber"
+                    : ownCredit < 0n
+                      ? "a pagar"
+                      : "· Tudo acertado"}
+                </p>
+                <p>
+                  O saldo considera o que você pagou pelas despesas
+                  compartilhadas, desconta a sua parte e inclui os acertos
+                  enviados e recebidos. Abrange todo o histórico,
+                  independentemente do mês selecionado.
+                </p>
+                <div className="sharing-actions">
+                  {ownCredit < 0n && (
+                    <button
+                      type="button"
+                      className="primary-button"
+                      onClick={() => open("settlement")}
+                    >
+                      Registrar meu pagamento
+                    </button>
+                  )}
+                  {gateway.readFinanceHousehold && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilters((previous) => ({
+                          ...previous,
+                          kind: "settlement",
+                          search: "",
+                          categoryId: null,
+                          payerUserId: null,
+                          status: "all",
+                        }));
+                        closeDialog();
+                      }}
+                    >
+                      Ver acertos do mês
+                    </button>
+                  )}
+                </div>
+              </>
             ) : mode === "detail" && selected ? (
               <>
                 <p>
@@ -870,10 +922,7 @@ export function FinanceSharingPanel({
                         disabled={busy}
                       />
                     </label>
-                    <p>
-                      Pago por você. Descrição, total e divisão ficam visíveis
-                      aos dois membros.
-                    </p>
+                    <p>Pago por você · compartilhada com a casa.</p>
                   </>
                 )}
                 <label>
@@ -901,21 +950,30 @@ export function FinanceSharingPanel({
                 </label>
                 {mode === "expense" && (
                   <>
-                    <label>
-                      Categoria
-                      <select
-                        name="category"
-                        defaultValue={draft.category ?? ""}
-                        disabled={busy}
-                      >
-                        <option value="">Sem categoria</option>
-                        {data.categories.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <FinanceCategoryField
+                      gateway={gateway}
+                      categories={data.categories}
+                      value={draft.category ?? ""}
+                      onChange={(id) =>
+                        setDraft((previous) => ({ ...previous, category: id }))
+                      }
+                      active={active}
+                      disabled={busy}
+                      onCatalogChange={(categories) => {
+                        setData((previous) =>
+                          previous ? { ...previous, categories } : previous,
+                        );
+                        setFilterCategories((previous) => [
+                          ...new Map(
+                            [...previous, ...categories].map((c) => [c.id, c]),
+                          ).values(),
+                        ]);
+                      }}
+                      onPendingChange={(pending) => {
+                        categoryPending.current = pending;
+                        onPendingChange?.(pending);
+                      }}
+                    />
                     <label>
                       Divisão
                       <select
@@ -963,9 +1021,9 @@ export function FinanceSharingPanel({
                 </button>
               </form>
             )}
-          </>
+          </div>
         )}
-      </dialog>
+      </TaskCardDialog>
     </section>
   );
 }

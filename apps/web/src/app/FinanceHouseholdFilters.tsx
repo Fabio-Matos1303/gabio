@@ -70,9 +70,6 @@ export function FinanceHouseholdFilters({
   return (
     <div className="finance-list-tools">
       <div className="finance-list-toolbar">
-        <span className="finance-list-scope">
-          Totais: mês inteiro · Acerto: acumulado
-        </span>
         <div
           className="finance-tool-actions"
           role="group"

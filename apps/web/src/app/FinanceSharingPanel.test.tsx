@@ -136,6 +136,9 @@ describe("finance sharing user flows", () => {
     const { gateway } = setup();
     render(<FinanceSharingPanel gateway={gateway} onLegacy={vi.fn()} />);
     await screen.findByRole("heading", { name: "Despesas da casa no mês" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Mais opções de finanças" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Minha participação" }));
     expect(
       screen.getByRole("heading", { name: "Minha participação no mês" }),
@@ -201,6 +204,7 @@ describe("finance sharing user flows", () => {
   it("records a partial settlement without another person's account", async () => {
     const { gateway, prepare } = setup({ ...snapshot, creditMinor: "-11000" });
     render(<FinanceSharingPanel gateway={gateway} onLegacy={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ver acerto" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Registrar meu pagamento" }),
     );

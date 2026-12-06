@@ -22,6 +22,8 @@ import { formatMinor } from "../lib/finance-format.js";
 import "../finance-sharing.css";
 import { FinanceCashPanel } from "./FinanceCashPanel.js";
 import { TaskIcon } from "./TaskIcon.js";
+import { TaskCardDialog } from "./TaskCardDialog.js";
+import "../finance-revision.css";
 import {
   exportPersonalFinanceMonth,
   downloadPersonalFinanceReport,
@@ -43,7 +45,6 @@ export function FinancePersonalPanel({
   initialMonth,
   onHouse,
   onLegacy,
-  navigation,
   active = true,
   onPendingChange,
 }: {
@@ -68,6 +69,8 @@ export function FinancePersonalPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>(null);
   const [cashOpen, setCashOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [selected, setSelected] = useState<PersonalFinanceEntry | null>(null);
   const [directSave, setDirectSave] = useState(false);
   const [proposal, setProposal] = useState<FinanceCommandProposal | null>(null);
@@ -341,37 +344,24 @@ export function FinancePersonalPanel({
     );
   return (
     <section className="sharing-panel" aria-labelledby="personal-title">
-      <header className="section-heading finance-page-heading">
-        <h2 id="personal-title">Finanças</h2>
-        {data && (
-          <button
-            type="button"
-            className="primary-button finance-primary-action"
-            aria-haspopup="dialog"
-            aria-label={
-              data.accounts.length
-                ? "Registrar despesa pessoal"
-                : "Adicionar conta privada"
-            }
-            disabled={busy || mode !== null}
-            onClick={() => open(data.accounts.length ? "expense" : "account")}
-          >
-            <TaskIcon name="plus" />{" "}
-            {data.accounts.length ? "Despesa" : "Conta"}
-          </button>
-        )}
-        {!navigation && (
-          <button type="button" onClick={onLegacy}>
-            Contas e categorias
-          </button>
-        )}
+      <header className="section-heading">
+        <h2 id="personal-title">Meu financeiro</h2>
+        <button
+          type="button"
+          className="finance-icon-button"
+          aria-label="Mais opções do meu financeiro"
+          disabled={busy || uncertain || mode !== null}
+          onClick={() => setMoreOpen(true)}
+        >
+          <TaskIcon name="more" />
+        </button>
       </header>
-      {navigation}
       <div className="finance-view-toolbar">
         <nav className="sharing-context" aria-label="Visão financeira">
           <button
             type="button"
             aria-pressed={false}
+            disabled={busy || uncertain || mode !== null}
             onClick={() => onHouse(query.month)}
           >
             <TaskIcon name="home" /> Casa
@@ -395,6 +385,46 @@ export function FinancePersonalPanel({
           />
         </label>
       </div>
+      <TaskCardDialog
+        open={active && moreOpen}
+        title="Opções do meu financeiro"
+        onClose={() => setMoreOpen(false)}
+        className="finance-operation-dialog"
+      >
+        <div className="finance-dialog-body finance-more-actions">
+          <button
+            type="button"
+            onClick={() => {
+              setMoreOpen(false);
+              onLegacy();
+            }}
+          >
+            Contas e categorias
+          </button>
+          {gateway.readFinanceCash && (
+            <button
+              type="button"
+              disabled={busy || uncertain}
+              onClick={() => {
+                setMoreOpen(false);
+                setCashOpen(true);
+              }}
+            >
+              Movimentos das minhas contas
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={busy || uncertain}
+            onClick={() => {
+              setMoreOpen(false);
+              void exportMonth();
+            }}
+          >
+            Exportar mês em JSON
+          </button>
+        </div>
+      </TaskCardDialog>
       {notice && !mode && (
         <p className="notice" role="status">
           {notice}
@@ -408,7 +438,7 @@ export function FinancePersonalPanel({
         </button>
       ) : (
         <>
-          <div className="sharing-summary personal-summary">
+          <div className="sharing-summary personal-summary finance-personal-compact sharing-surface">
             <section className="sharing-surface">
               <div className="finance-card-heading">
                 <h3>Minhas receitas</h3>
@@ -456,66 +486,103 @@ export function FinancePersonalPanel({
             receita ou despesa.
           </p>
           <section className="sharing-surface">
-            {gateway.readFinanceCash && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setCashOpen(true)}
-              >
-                Movimentos das minhas contas
-              </button>
-            )}
             <div className="section-heading">
               <h3>Meus lançamentos</h3>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void exportMonth()}
-              >
-                Exportar mês em JSON
-              </button>
+              <div className="finance-tool-actions">
+                <button
+                  type="button"
+                  className="finance-icon-button"
+                  aria-label="Buscar e filtrar meus lançamentos"
+                  disabled={busy || mode !== null}
+                  onClick={() => setToolsOpen(true)}
+                >
+                  <TaskIcon name="filter" />
+                </button>
+                <button
+                  type="button"
+                  className="finance-icon-button"
+                  aria-label={
+                    data.accounts.length
+                      ? "Registrar despesa pessoal"
+                      : "Adicionar conta privada"
+                  }
+                  disabled={busy || mode !== null}
+                  onClick={() =>
+                    open(data.accounts.length ? "expense" : "account")
+                  }
+                >
+                  <TaskIcon name="plus" />
+                </button>
+              </div>
             </div>
-            <form
-              className="personal-filters"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const form = new FormData(event.currentTarget);
-                setNotice(null);
-                setQuery({
-                  ...query,
-                  kind: String(
-                    form.get("kind"),
-                  ) as PersonalFinanceQuery["kind"],
-                  search: String(form.get("search")).trim(),
-                  offset: 0,
-                });
-              }}
-            >
-              <label>
-                Tipo
-                <select name="kind" defaultValue={query.kind} disabled={busy}>
-                  <option value="all">Todos</option>
-                  <option value="income">Receitas</option>
-                  <option value="expense">Despesas</option>
-                </select>
-              </label>
-              <label>
-                Buscar descrição
-                <input
-                  name="search"
-                  maxLength={120}
-                  defaultValue={query.search}
+            {(query.search || query.kind !== "all") && (
+              <div className="finance-filter-chips">
+                <button
+                  type="button"
                   disabled={busy}
-                />
-              </label>
-              <button type="submit" disabled={busy}>
-                Filtrar lista
-              </button>
-            </form>
-            <p>
-              Os filtros alteram a lista; os totais continuam considerando o mês
-              inteiro até hoje.
-            </p>
+                  onClick={() =>
+                    setQuery({ ...query, offset: 0, kind: "all", search: "" })
+                  }
+                >
+                  Limpar filtros{query.search ? ": " + query.search : ""}
+                </button>
+              </div>
+            )}
+            <TaskCardDialog
+              open={active && toolsOpen}
+              title="Filtrar meus lançamentos"
+              onClose={() => setToolsOpen(false)}
+              className="finance-operation-dialog"
+            >
+              <div className="finance-dialog-body">
+                <form
+                  className="personal-filters"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const form = new FormData(event.currentTarget);
+                    setNotice(null);
+                    setToolsOpen(false);
+                    setQuery({
+                      ...query,
+                      kind: String(
+                        form.get("kind"),
+                      ) as PersonalFinanceQuery["kind"],
+                      search: String(form.get("search")).trim(),
+                      offset: 0,
+                    });
+                  }}
+                >
+                  <label>
+                    Tipo
+                    <select
+                      name="kind"
+                      defaultValue={query.kind}
+                      disabled={busy}
+                    >
+                      <option value="all">Todos</option>
+                      <option value="income">Receitas</option>
+                      <option value="expense">Despesas</option>
+                    </select>
+                  </label>
+                  <label>
+                    Buscar descrição
+                    <input
+                      name="search"
+                      maxLength={120}
+                      defaultValue={query.search}
+                      disabled={busy}
+                    />
+                  </label>
+                  <button type="submit" disabled={busy}>
+                    Filtrar lista
+                  </button>
+                </form>
+                <p>
+                  Os filtros alteram a lista; os totais continuam considerando o
+                  mês inteiro até hoje.
+                </p>
+              </div>
+            </TaskCardDialog>
             {entries.length === 0 ? (
               <p>Nenhum lançamento para este período e filtros.</p>
             ) : (

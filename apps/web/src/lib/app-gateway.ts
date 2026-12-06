@@ -1,4 +1,7 @@
 import type {
+  PlanningCommand,
+  PlanningOverview,
+  PlanningProposal,
   HouseholdFinanceQuery,
   HouseholdFinanceOverview,
   SplitPreference,
@@ -159,6 +162,9 @@ export type AuthState = {
 };
 
 export interface AppGateway {
+  readFinancePlanning?(query: { month: string }): Promise<PlanningOverview>;
+  prepareFinancePlanning?(command: PlanningCommand): Promise<PlanningProposal>;
+  confirmFinancePlanning?(confirmation: SharingConfirmation): Promise<unknown>;
   readFinanceHousehold?(
     query: HouseholdFinanceQuery,
   ): Promise<HouseholdFinanceOverview>;
