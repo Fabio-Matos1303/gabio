@@ -27,6 +27,7 @@ export function TaskCardDialog({
   children,
   className = "",
   canClose,
+  closeLabel,
 }: {
   open: boolean;
   title: string;
@@ -36,6 +37,7 @@ export function TaskCardDialog({
   children: ReactNode;
   className?: string;
   canClose?: () => boolean;
+  closeLabel?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -90,7 +92,9 @@ export function TaskCardDialog({
         </h2>
         <button
           type="button"
-          aria-label={`Fechar ${title.toLocaleLowerCase("pt-BR")}`}
+          aria-label={
+            closeLabel ?? `Fechar ${title.toLocaleLowerCase("pt-BR")}`
+          }
           disabled={busy}
           onClick={requestClose}
         >

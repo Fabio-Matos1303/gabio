@@ -70,7 +70,8 @@ export function FinanceBackupControl({
       </div>
       <p>
         Exporte compras, cotas, acertos e correções da casa. Contas e movimentos
-        privados ficam fora do arquivo.
+        privados ficam fora do arquivo. Previsões e orçamentos do planejamento
+        também não fazem parte deste backup.
       </p>
       <button
         type="button"

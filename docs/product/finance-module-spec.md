@@ -1,5 +1,9 @@
 # Detalhamento técnico do módulo financeiro
 
+## Revisão simplificada de 2026-12-06
+
+A revisão autorizada organiza a página em Contas da casa e Planejamento. Cadastros, histórico anterior e financeiro pessoal ficam em ações secundárias. O [ADR 027](../architecture/decisions/027-household-finance-workspace-and-planning.md) define as previsões separadas do realizado, pagamento atômico de ocorrências e orçamento mensal total. Preserva o salvamento direto do ADR-026 e os formulários já publicados. As descrições antigas de navegação abaixo são substituídas por essa decisão. Veja o [registro da entrega](../operations/finance-workspace-revision.md).
+
 Data: 2026-11-28. Status: proposta para desenvolvimento. Esta especificação define a evolução do financeiro existente; não representa funcionalidade implementada ou publicação autorizada.
 
 Desenvolvimento iniciado em 2026-11-28. O [registro do primeiro incremento](../operations/finance-sharing-development.md) identifica as funcionalidades locais, validações e pendências; a especificação completa continua sendo o escopo de referência.

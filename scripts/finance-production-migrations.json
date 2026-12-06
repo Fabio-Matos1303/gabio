@@ -54,5 +54,12 @@
     "version": "20261201005906",
     "name": "finance_preference_proposal_limit",
     "sha256": "51be5eb595c0018ff1a7baf1302464761dcdafc0a370c280029f990a8f9aa65b"
+  },
+  {
+    "developmentFile": "20261203204702_finance_household_planning.sql",
+    "file": "20261206213039_finance_household_planning.sql",
+    "version": "20261206213039",
+    "name": "finance_household_planning",
+    "sha256": "72800cd8eac6d5aa78a736c833974740a708fe8b463458d524d8ebd9ec078c57"
   }
 ]

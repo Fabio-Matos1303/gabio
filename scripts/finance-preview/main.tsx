@@ -1,5 +1,6 @@
 // Local synthetic preview. No network clients, credentials or persistence.
 import { createRoot } from "react-dom/client";
+import { planningGateway } from "./planning";
 import { useState, useEffect } from "react";
 import { HomeInsights } from "../../apps/web/src/app/HomeInsights";
 import { useKeyboardViewport } from "../../apps/web/src/app/use-keyboard-viewport";
@@ -109,6 +110,7 @@ const createdCategories: {
   version: number;
 }[] = [];
 const gateway = {
+  ...planningGateway,
   readFinanceCashLink: async (eventId: string) => ({
     schemaVersion: 3,
     eventId,

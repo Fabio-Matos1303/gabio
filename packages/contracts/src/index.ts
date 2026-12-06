@@ -773,3 +773,4 @@ export * from "./finance-personal.js";
 export * from "./finance-amendments.js";
 export * from "./finance-backup.js";
 export * from "./finance-household.js";
+export * from "./finance-planning.js";

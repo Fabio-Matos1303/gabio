@@ -597,10 +597,9 @@ export function FinancePanel({
       <div className="finance-workspace" hidden={!active}>
         <FinanceSharingPanel
           gateway={gateway}
-          navigation={navigation}
           active={active}
           onPendingChange={setConfirmationPending}
-          onLegacy={() => changeArea("parameters")}
+          onLegacy={(target) => changeArea(target ?? "parameters")}
         />
       </div>
     );

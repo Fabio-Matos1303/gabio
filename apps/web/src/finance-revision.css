@@ -1,0 +1,379 @@
+.finance-navigation {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  min-width: 0;
+}
+.finance-workspace > .section-heading {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.finance-workspace > .section-heading .primary-button {
+  width: auto;
+  flex: 0 0 auto;
+}
+.finance-ledger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.finance-ledger > :not(h3):not(.finance-list-tools) {
+  grid-column: 1/-1;
+}
+.finance-ledger .finance-list-tools {
+  margin: 0;
+}
+.finance-ledger .finance-list-toolbar {
+  margin: 0;
+}
+.finance-ledger .finance-filter-chips {
+  grid-column: 1/-1;
+}
+.finance-ledger:has(.finance-filter-chips) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.finance-navigation .finance-kind-switch {
+  background: transparent;
+  padding: 0;
+  gap: 4px;
+}
+.finance-navigation .finance-kind-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  padding: 8px;
+  white-space: normal;
+}
+.finance-navigation-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 4px;
+  min-width: 0;
+}
+.finance-navigation .sharing-month {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: 14px;
+  min-width: 0;
+}
+.finance-navigation .sharing-month input {
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  padding: 6px 8px;
+  background: transparent;
+  border-color: transparent;
+  font: inherit;
+}
+.finance-workspace .section-heading .primary-button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.finance-household-summary {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.finance-household-summary > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.finance-household-summary h3 {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.finance-month-total {
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.finance-balance-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid #c2cbc3;
+  padding-top: 8px;
+}
+.finance-balance-line p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.finance-balance-line p strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sharing-panel .finance-text-action,
+.finance-operation-dialog .finance-text-action {
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 14px;
+  padding: 8px;
+}
+.finance-help {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  padding: 0 8px;
+  line-height: 1.5;
+}
+.finance-help summary {
+  min-height: 44px;
+  cursor: pointer;
+  padding-block: 12px;
+}
+.finance-operation-dialog {
+  max-width: 100%;
+}
+.finance-operation-dialog button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #718078;
+  border-radius: var(--radius-control);
+  background: var(--glass-fallback);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.finance-operation-dialog button.primary-button {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+.finance-operation-dialog button:disabled {
+  cursor: default;
+}
+.finance-operation-dialog :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.finance-personal-compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 16px;
+  gap: 16px;
+}
+.finance-personal-compact .sharing-surface {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.finance-personal-compact .sharing-surface:last-child {
+  grid-column: 1/-1;
+  border-top: 1px solid #c2cbc3;
+  padding-top: 12px;
+}
+.finance-personal-compact h3 {
+  font-size: 14px;
+}
+.finance-personal-compact .sharing-total {
+  font-size: 22px;
+  margin-block: 8px;
+}
+.finance-personal-compact p:not(.sharing-total) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.finance-personal-compact button {
+  padding: 8px;
+  font-size: 14px;
+}
+.finance-dialog-body {
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  line-height: 1.5;
+}
+.finance-dialog-body > :first-child {
+  margin-top: 0;
+}
+.finance-dialog-body form {
+  display: grid;
+  gap: 16px;
+}
+.finance-dialog-body label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.finance-dialog-body :is(input, select, textarea) {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px;
+  font: inherit;
+  border: 1px solid #718078;
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  background: var(--glass-fallback);
+}
+.finance-dialog-body h3 {
+  font-size: 20px;
+}
+.finance-dialog-body dt {
+  font-weight: 600;
+}
+.finance-dialog-body dd {
+  margin: 4px 0 12px;
+  overflow-wrap: anywhere;
+}
+.finance-operation-dialog .task-dialog-heading button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 28px;
+}
+.finance-dialog-body .sharing-actions {
+  margin-top: 16px;
+}
+
+.finance-more-actions {
+  display: grid;
+  gap: 8px;
+}
+.finance-more-actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.finance-category-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+.finance-category-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid #c2cbc3;
+}
+.finance-category-list li > span {
+  overflow-wrap: anywhere;
+}
+.finance-category-list .sharing-actions {
+  margin: 0;
+}
+.finance-planning-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.finance-planning-summary > div {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.finance-planning-summary > div:nth-child(3) {
+  grid-column: 1/-1;
+  border-top: 1px solid #c2cbc3;
+  padding-top: 12px;
+}
+.finance-planning-summary span {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+.finance-planning-summary strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.finance-planning-summary .finance-text-action {
+  justify-self: start;
+  padding-left: 0;
+}
+.finance-budget-remaining {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: 14px;
+}
+.finance-empty {
+  padding-block: 12px;
+}
+.finance-workspace .finance-list-toolbar {
+  justify-content: flex-end;
+}
+.finance-workspace .finance-list-tools {
+  margin-top: -4px;
+}
+@media (min-width: 640px) {
+  .finance-operation-dialog {
+    max-width: 560px;
+  }
+  .finance-household-summary {
+    padding: 20px;
+  }
+  .finance-planning-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .finance-planning-summary > div:nth-child(3) {
+    grid-column: auto;
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .finance-navigation {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .finance-navigation .finance-kind-switch {
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+  }
+  .finance-navigation .finance-kind-switch button {
+    flex: none;
+    white-space: nowrap;
+    padding-inline: 12px;
+  }
+  .finance-household-summary {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 24px;
+  }
+  .finance-balance-line {
+    border-top: 0;
+    border-left: 1px solid #c2cbc3;
+    padding-top: 0;
+    padding-left: 24px;
+  }
+}
+
+.finance-dialog-body .sharing-actions {
+  justify-content: flex-end;
+  background: transparent;
+}
+.finance-workspace > .section-heading h2 {
+  font-size: var(--page-title-size);
+  font-weight: var(--page-title-weight);
+  letter-spacing: var(--page-title-spacing);
+}

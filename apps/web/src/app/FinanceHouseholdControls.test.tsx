@@ -102,7 +102,7 @@ describe("household filters and default split", () => {
         onLegacy={() => {}}
       />,
     );
-    await screen.findByText("Lançamentos compartilhados");
+    await screen.findByText("Lançamentos");
     fireEvent.click(screen.getByRole("button", { name: "Buscar lançamentos" }));
     fireEvent.change(screen.getByLabelText("Buscar descrição"), {
       target: { value: "Compra" },
@@ -170,7 +170,10 @@ describe("household filters and default split", () => {
     const g = gateway();
     render(<FinanceSharingPanel gateway={g} onLegacy={() => {}} />);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Configurar minha divisão" }),
+      await screen.findByRole("button", { name: "Mais opções de finanças" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Minha divisão padrão" }),
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Salvar divisão padrão" }),
@@ -203,7 +206,10 @@ describe("household filters and default split", () => {
     const g = gateway({ confirmSplitPreference });
     const view = render(<FinancePanel gateway={g} active />);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Configurar minha divisão" }),
+      await screen.findByRole("button", { name: "Mais opções de finanças" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Minha divisão padrão" }),
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Salvar divisão padrão" }),
@@ -262,8 +268,6 @@ describe("household filters and default split", () => {
     );
     view.unmount();
     await act(async () => resolve(snapshot));
-    expect(
-      screen.queryByText("Lançamentos compartilhados"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Lançamentos")).not.toBeInTheDocument();
   });
 });
