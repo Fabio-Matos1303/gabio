@@ -24,10 +24,11 @@
   "scripts/finance-api-vitest.config.mjs",
   "scripts/finance-preview/main.tsx",
   "scripts/finance-preview/planning.ts",
+  "scripts/finance-production-migrations.json",
   "scripts/finance-workspace-release-files.json",
   "scripts/qa-finance-revision.cjs",
   "scripts/test-finance-planning-api.test.ts",
   "scripts/test-finance-planning-concurrency.cjs",
-  "supabase/migrations/20261203204702_finance_household_planning.sql",
+  "supabase/migrations/20261206213039_finance_household_planning.sql",
   "supabase/tests/finance_planning.test.sql"
 ]

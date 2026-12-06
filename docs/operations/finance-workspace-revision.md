@@ -10,7 +10,7 @@ Criação e detalhes compartilhados usam `TaskCardDialog`, os ícones e os token
 
 Planejamento inclui contas avulsas, recorrências mensais, parcelamentos mensais de um valor total, orçamento mensal total e indicação do disponível ou excesso após previsões. Previsões não afetam o ledger. O pagamento revisa data, valor e divisão, usa a preferência aplicável e cria despesa compartilhada e vínculo da ocorrência em uma transação. O autor autenticado continua sendo o pagador. Encerrar previsões preserva pagamentos e histórico.
 
-Contratos e gateway validam entradas e respostas. A migration incremental `20261203204702_finance_household_planning.sql` adiciona tabelas com RLS, propostas/recibos privados, RPCs com autorização por residência, versões, hash, idempotência, limites e auditoria. Ver [ADR 027](../architecture/decisions/027-household-finance-workspace-and-planning.md).
+Contratos e gateway validam entradas e respostas. A migration incremental `20261206213039_finance_household_planning.sql` adiciona tabelas com RLS, propostas/recibos privados, RPCs com autorização por residência, versões, hash, idempotência, limites e auditoria. Ver [ADR 027](../architecture/decisions/027-household-finance-workspace-and-planning.md).
 
 ## Verificações
 
@@ -65,3 +65,7 @@ Banco local reconstruído com as migrations da main remota mais a nova migration
 QA Chrome sintética em 360 × 800, 768 × 1024, 1366 × 768 e 1920 × 1080 passou, incluindo salvamento direto de despesa, categoria, acerto, previsão, pagamento e orçamento, busca/filtros, foco, Escape, fonte ampliada, transparência/movimento reduzidos e teclado móvel simulado. Nenhuma violação axe nos estados exercitados; sem overflow ou erro de página. Capturas da fonte integrada foram inspecionadas. Evidências locais ignoradas em `test-results/finance-workspace`.
 
 Versão candidata: `finance-workspace-2026.12.06.1`, scope `household-personal-finance`. A verificação anterior à publicação confirmou produção ainda em `finance-ui-2026.12.01.3`, HTTP 200. O manifesto `scripts/finance-workspace-release-files.json` identifica somente arquivos da entrega; a árvore original permanece preservada.
+
+Migration aplicada em produção em 2026-12-06 pelo conector Supabase, versão `20261206213039`, nome `finance_household_planning`. O arquivo foi reconciliado com o timestamp do servidor sem alterar um byte de SQL; SHA-256 `72800cd8eac6d5aa78a736c833974740a708fe8b463458d524d8ebd9ec078c57`. Mapeamento de desenvolvimento/produção registrado no manifesto de migrations existente. Novas RPCs verificadas com anon_execute=false e authenticated_execute=true, search_path vazio e timeout de cinco segundos. Nenhum dado financeiro real foi consultado ou alterado para validação.
+
+Advisors de segurança foram comparados antes/depois: os avisos anteriores de funções anônimas (12), proteção de senhas e extensão pg_net permaneceram; a contagem de funções SECURITY DEFINER autenticadas foi de 28 para 31, correspondente às três RPCs autorizadas desta entrega. Elas preservam a autorização explícita por residência. Referência do advisor: https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable.
