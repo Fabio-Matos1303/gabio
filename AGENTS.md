@@ -35,6 +35,13 @@ Interface e mensagens para o usuário devem usar português brasileiro. Código,
 
 - Modais em todo o sistema seguem o padrão de Tarefas descrito em `docs/product/design-system.md`: reutilize `TaskCardDialog` e `dialog-pattern.css`, sem rodapés opacos, caixas extras de ações ou variantes visuais por módulo. Preserve as travas de confirmação financeira ao adequar controladores existentes.
 
+## Textos e ajuda contextual
+
+- Modais apresentam somente dados, campos e ações necessários à tarefa. Não repetir o título no corpo nem exibir parágrafos explicativos, instruções gerais ou detalhes de cálculo permanentemente.
+- Explicações secundárias ficam no `HelpTooltip` compartilhado, com texto curto, acionável por toque, foco e teclado. Não criar um modal para explicar outro modal.
+- Erros, validações, resultado incerto e consequências essenciais de ações destrutivas continuam visíveis no momento necessário; não esconder essas informações em tooltip.
+- Revisar a densidade de texto de cada modal alterado e seguir esta regra nos demais módulos, inclusive Finanças.
+
 ## Salvamento de formulários
 
 - Criações e edições simples feitas em formulário são concluídas pelo botão Salvar, sem tela intermediária de revisão ou segundo clique de confirmação. Esta regra vale para funcionalidades futuras. Preserve schemas, autorização, idempotência e auditoria; preparar/confirmar no gateway é protocolo interno, não uma etapa obrigatória da interface.

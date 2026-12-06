@@ -56,6 +56,10 @@ A ação de criação acompanha o contexto do recurso. Na lista de Lançamentos 
 
 Ações de linha em Contas e Categorias usam ícones de lápis (renomear) e lixeira (arquivar), conforme escolha do usuário em 2026-12-01. Manter nomes acessíveis com ação e recurso, dica textual e alvo mínimo de 44 px. A lixeira representa o arquivamento existente e não muda a ação para exclusão; sua confirmação permanece.
 
+## Texto em modais e ajuda contextual
+
+Modais contêm apenas os dados, campos e ações da tarefa. Não repetir o título no corpo nem usar parágrafos permanentes para explicar o funcionamento do sistema ou cálculos. Colocar explicações secundárias, curtas, no `HelpTooltip` compartilhado, acessível por toque, foco e teclado; não abrir outro modal para oferecer ajuda. Erros, validações, resultados incertos e consequências essenciais de ações destrutivas permanecem visíveis quando necessários. Verificar essa densidade de texto em toda alteração de modal, em qualquer módulo.
+
 ## Containers de seção
 
 - Agrupar cada seção funcional em uma superfície de vidro líquido: resumo, lista de tarefas, agenda e demais seções existentes.

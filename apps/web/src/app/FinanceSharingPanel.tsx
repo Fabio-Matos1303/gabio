@@ -29,6 +29,8 @@ import { FinanceHouseholdFilters } from "./FinanceHouseholdFilters.js";
 import { TaskIcon } from "./TaskIcon.js";
 import { TaskCardDialog } from "./TaskCardDialog.js";
 import { FinanceNavigation } from "./FinanceNavigation.js";
+import { HelpTooltip } from "./HelpTooltip.js";
+import "../integration-settings.css";
 import { FinancePlanningPanel } from "./FinancePlanningPanel.js";
 import { FinanceCategoryField } from "./FinanceCategoryField.js";
 import {
@@ -760,23 +762,22 @@ export function FinanceSharingPanel({
               </section>
             ) : mode === "balance" ? (
               <>
-                <h3>Acerto acumulado</h3>
-                <p>
-                  <strong>
-                    {formatMinor(ownCredit < 0n ? -ownCredit : ownCredit)}
-                  </strong>{" "}
-                  {ownCredit > 0n
-                    ? "a receber"
-                    : ownCredit < 0n
-                      ? "a pagar"
-                      : "· Tudo acertado"}
-                </p>
-                <p>
-                  O saldo considera o que você pagou pelas despesas
-                  compartilhadas, desconta a sua parte e inclui os acertos
-                  enviados e recebidos. Abrange todo o histórico,
-                  independentemente do mês selecionado.
-                </p>
+                <div className="finance-balance-value">
+                  <p>
+                    <strong>
+                      {formatMinor(ownCredit < 0n ? -ownCredit : ownCredit)}
+                    </strong>{" "}
+                    {ownCredit > 0n
+                      ? "a receber"
+                      : ownCredit < 0n
+                        ? "a pagar"
+                        : "· Tudo acertado"}
+                  </p>
+                  <HelpTooltip label="Como o acerto é calculado">
+                    Saldo de todo o histórico: pagamentos compartilhados menos
+                    sua parte, incluindo acertos enviados e recebidos.
+                  </HelpTooltip>
+                </div>
                 <div className="sharing-actions">
                   {ownCredit < 0n && (
                     <button
