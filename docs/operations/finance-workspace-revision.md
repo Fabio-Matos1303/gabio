@@ -1,6 +1,6 @@
 # Revisão da experiência de Finanças
 
-Data da implementação inicial: 2026-12-03. Publicação autorizada pelo usuário em 2026-12-06; integração sobre main remota 975876b em cópia isolada.
+Data da implementação inicial: 2026-12-03. Publicação autorizada pelo usuário em 2026-12-06 e verificada em produção nesse dia; integração sobre main remota 975876b em cópia isolada.
 
 ## Resultado
 
@@ -50,7 +50,7 @@ Não houve teste com aparelho físico, Safari/iOS, leitor de tela real ou sessã
 
 O backup compartilhado v2 continua cobrindo despesas, cotas, acertos e correções. Previsões e orçamento desta revisão não integram esse formato; a informação está explícita em Ajustes. Histórico anterior não foi convertido e nenhum pagamento em nome do outro membro foi habilitado.
 
-Alterações locais anteriores foram preservadas. Não houve commit, push, deploy, aplicação de migration ou grants em ambiente compartilhado/produção. Esta entrega permanece pendente de produção, conforme AGENTS.md. A próxima publicação exige aprovação humana para deploy e para a migration com suas novas permissões, preparação sobre a versão remota atual em cópia isolada, commit/push dos arquivos pertinentes e verificação de versão/disponibilidade, seguida do commit/push do registro final.
+Na etapa inicial de 2026-12-03, alterações locais anteriores foram preservadas e não houve commit, push, deploy ou migration em produção. A autorização posterior e a publicação de 2026-12-06 estão registradas abaixo; os limites de testes dessa etapa inicial foram ampliados pelos checks da fonte integrada.
 
 ## Preparação da publicação em 2026-12-06
 
@@ -69,3 +69,15 @@ Versão candidata: `finance-workspace-2026.12.06.1`, scope `household-personal-f
 Migration aplicada em produção em 2026-12-06 pelo conector Supabase, versão `20261206213039`, nome `finance_household_planning`. O arquivo foi reconciliado com o timestamp do servidor sem alterar um byte de SQL; SHA-256 `72800cd8eac6d5aa78a736c833974740a708fe8b463458d524d8ebd9ec078c57`. Mapeamento de desenvolvimento/produção registrado no manifesto de migrations existente. Novas RPCs verificadas com anon_execute=false e authenticated_execute=true, search_path vazio e timeout de cinco segundos. Nenhum dado financeiro real foi consultado ou alterado para validação.
 
 Advisors de segurança foram comparados antes/depois: os avisos anteriores de funções anônimas (12), proteção de senhas e extensão pg_net permaneceram; a contagem de funções SECURITY DEFINER autenticadas foi de 28 para 31, correspondente às três RPCs autorizadas desta entrega. Elas preservam a autorização explícita por residência. Referência do advisor: https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable.
+
+## Publicação e verificação pública
+
+Publicado pela integração automática existente do Cloudflare a partir do commit `f643814fad839609ed44cc22216b733c1826de42` da main, merge do [PR 8](https://github.com/Fabio-Matos1303/gabio/pull/8). Os commits de implementação e reconciliação da migration são `542f73579545e7623ab5a1363163fd26a753d8e0` e `b36e2f3f57e315539fac9dcaf788437e830ffd56`. O [CI pré-integração](https://github.com/Fabio-Matos1303/gabio/actions/runs/47704467411) aprovou application e database-security.
+
+O [CI pós-integração](https://github.com/Fabio-Matos1303/gabio/actions/runs/47704881455) também aprovou application e database-security: verificação completa da aplicação, checagem Deno das funções de calendário e suíte de banco sobre as migrations publicadas. Não foi necessário repetir jobs nem contornar checks.
+
+Em 2026-12-06 às 18:37:01 (America/Bahia), a [URL de produção](https://gabio.fabiosmo123.workers.dev/#financas) retornou a versão `finance-workspace-2026.12.06.1`, scope `household-personal-finance`. HTML, versão, JavaScript `index-DGiC-yv7.js`, CSS `index-8Ysf0X6C.css`, registro do service worker, service worker e manifest retornaram HTTP 200. O bundle publicado contém o gateway de planejamento e preserva o gateway v4 de Tarefas.
+
+Chrome novo em 360 × 800 abriu a rota pública e exibiu o formulário de acesso sem erros de página; a captura foi inspecionada. A verificação pública foi anônima, sem consultar ou modificar dados financeiros reais. O fluxo autenticado foi exercitado somente com dados sintéticos no ambiente isolado, nos quatro viewports informados acima. Não houve teste autenticado em produção, Safari/iOS, aparelho físico ou leitor de tela real.
+
+Evidências locais externas ao repositório: `gabio-finance-workspace-publish-20261206/production-verification.json` e `production-360.png`, no diretório temporário do usuário. O registro final é enviado em commit separado, sem alterar a versão ou o código publicado.

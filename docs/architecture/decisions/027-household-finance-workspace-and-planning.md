@@ -1,7 +1,7 @@
 # ADR 027: Finanças da casa e previsões separadas do realizado
 
 - Data: 2026-12-03.
-- Status: implementação local autorizada; publicação e aplicação em produção autorizadas pelo usuário em 2026-12-06.
+- Status: publicado e verificado em produção em 2026-12-06, com autorização do usuário; versão `finance-workspace-2026.12.06.1`. Registro em [revisão de Finanças](../../operations/finance-workspace-revision.md).
 - Complementa os ADRs 006, 019, 020, 021 e 023. Substitui a organização interna de Finanças descrita no ADR 008; os fragmentos e a ilha global são preservados.
 
 ## Decisão de produto e interface
