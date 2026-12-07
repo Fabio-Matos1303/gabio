@@ -228,9 +228,11 @@ describe("finance sharing user flows", () => {
       }),
     );
     render(<FinanceSharingPanel gateway={gateway} onLegacy={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("Mês"), {
-      target: { value: "2026-10" },
+    fireEvent.click(screen.getByRole("button", { name: /Selecionar mês:/ }));
+    fireEvent.change(screen.getByLabelText("Ano"), {
+      target: { value: "2026" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "outubro de 2026" }));
     await screen.findByText("Você tem a receber.");
     await act(async () => deliver({ ...snapshot, creditMinor: "999999" }));
     expect(screen.queryByText("R$ 9.999,99")).toBeNull();
