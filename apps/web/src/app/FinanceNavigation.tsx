@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { TaskIcon } from "./TaskIcon.js";
+import { FinanceMonthPicker } from "./FinanceMonthPicker.js";
 import "../task-creation.css";
 import "../finance-revision.css";
 
@@ -39,18 +40,11 @@ export function FinanceNavigation({
         </button>
       </nav>
       <div className="finance-navigation-tools">
-        <label className="sharing-month">
-          Mês
-          <input
-            type="month"
-            value={month}
-            disabled={disabled}
-            onChange={(e) => {
-              if (/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(e.target.value))
-                onMonth(e.target.value);
-            }}
-          />
-        </label>
+        <FinanceMonthPicker
+          month={month}
+          disabled={disabled}
+          onChange={onMonth}
+        />
         {tools}
       </div>
     </div>

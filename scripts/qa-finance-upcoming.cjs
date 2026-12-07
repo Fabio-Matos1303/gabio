@@ -33,6 +33,46 @@ const { URL } = require("node:url");
       await page.goto(
         process.env.GABIO_FINANCE_PREVIEW_URL || "http://127.0.0.1:5191",
       );
+      const typography = (element) => {
+        const style = getComputedStyle(element);
+        return Object.fromEntries(
+          [
+            "fontFamily",
+            "fontSize",
+            "fontWeight",
+            "lineHeight",
+            "letterSpacing",
+          ].map((key) => [key, style[key]]),
+        );
+      };
+      const expenseType = await page
+        .getByRole("button", { name: "Registrar despesa", exact: true })
+        .evaluate(typography);
+      const monthTrigger = page.getByRole("button", {
+        name: /^Selecionar mês:/,
+      });
+      await monthTrigger.click();
+      const monthDialog = page.getByRole("dialog", {
+        name: "Selecionar mês",
+        exact: true,
+      });
+      await monthDialog.getByRole("group", { name: "Meses do ano" }).waitFor();
+      await check("month-picker");
+      await page.keyboard.press("Tab");
+      assert(
+        await page.evaluate(
+          () => !!document.activeElement.closest("dialog[open]"),
+        ),
+        "month picker focus escaped",
+      );
+      await page.keyboard.press("Escape");
+      await monthDialog.waitFor({ state: "hidden" });
+      assert(
+        await monthTrigger.evaluate(
+          (element) => element === document.activeElement,
+        ),
+        "month picker did not restore focus",
+      );
       await page
         .getByRole("button", { name: "Ver acerto", exact: true })
         .click();
@@ -108,13 +148,23 @@ const { URL } = require("node:url");
         await upcoming.getByText("Internet prevista", { exact: true }).count(),
         3,
       );
-      const monthInput = page.getByLabel("Mês", { exact: true });
-      const originalMonth = await monthInput.inputValue();
+      const monthInput = page.getByRole("button", { name: /^Selecionar mês:/ });
+      const forecastType = await page
+        .getByRole("button", { name: "Conta prevista", exact: true })
+        .evaluate(typography);
+      assert.deepEqual(
+        expenseType,
+        forecastType,
+        "inconsistent finance action typography",
+      );
+      const originalMonth = await monthInput.getAttribute("aria-label");
       await check("upcoming");
       await upcoming.getByRole("button", { name: /^Ver / }).first().click();
       await page.waitForFunction(
         (original) =>
-          document.querySelector('input[type="month"]').value !== original,
+          document
+            .querySelector(".finance-month-trigger")
+            .getAttribute("aria-label") !== original,
         originalMonth,
       );
       await page

@@ -17,3 +17,13 @@ QA em Chrome com dados sintéticos nos viewports 360 × 800, 768 × 1024, 1366 �
 Não houve ensaio com aparelho físico, Safari/iOS, leitor de tela real ou conta autenticada em produção. Como não há alteração de banco, não foi repetida localmente a suíte pgTAP; a suite anterior da base permanece documentada no registro da revisão de Finanças.
 
 Versão candidata: `finance-upcoming-2026.12.06.1`. A publicação e a verificação pública serão registradas após os checks completos.
+
+## Ajustes acumulados após a suspensão de publicações
+
+O usuário determinou aguardar o término de todos os ajustes antes de novos pushes ou publicações. A tipografia dos botões Despesa e Conta prevista foi corrigida somente localmente: ambos seguem uma regra compartilhada com fonte de sistema, 16 px, peso 600 e entrelinha 1,5. O estilo anterior aplicava peso 800 somente a Despesa. A comparação de estilos computados e o QA com dados sintéticos passaram nos quatro viewports, sem violações axe ou erros de página. Formatação e diff conferidos. A revisão dos gastos previstos futuros permanece na lista para a validação final do conjunto. Nenhum commit, push ou deploy foi feito para este ajuste tipográfico.
+
+O seletor nativo de mês da navegação financeira foi substituído localmente por `FinanceMonthPicker`: setas para mês anterior/seguinte, mês compacto no mobile, seleção dos 12 meses em `TaskCardDialog`, ano digitável com navegação, seleção atual em sálvia e atalho Este mês. Não há etapa Aplicar; escolher um mês atualiza a consulta. Navegar pelos anos ou cancelar não altera o período. Limites 2000–2100 e bloqueios financeiros são preservados. Os ícones seguem `TaskIcon`; foco, Escape e retorno ao acionador seguem o diálogo compartilhado. TypeScript e 27 testes direcionados de seletor/regressões financeiras passaram. O QA sintético com axe passou nos quatro viewports, incluindo o seletor e as previsões futuras. O ajuste segue local, pendente de publicação conjunta.
+
+## Publicação conjunta autorizada em 2026-12-07
+
+O usuário autorizou publicar o conjunto após a suspensão anterior. Base remota conferida: `86f335a619cf02ad5f507d0b641c034c8e484e52`. A entrega inclui o seletor de período e a tipografia uniforme, preservando a visão dos três meses seguintes e o modal compacto já integrados no PR 9. A validação final volta a exercitar os gastos previstos futuros, incluindo a aparição de uma conta salva no próximo mês sem alterar o período selecionado. Versão candidata conjunta: `finance-refinements-2026.12.07.1`. Não há nova migration, mudança de permissão ou custo.

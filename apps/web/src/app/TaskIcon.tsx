@@ -1,4 +1,7 @@
 const paths = {
+  chevronLeft: "m15 6-6 6 6 6",
+  chevronRight: "m9 6 6 6-6 6",
+  chevronDown: "m6 9 6 6 6-6",
   arrow: "M5 12h14m-5-5 5 5-5 5",
   upload: "M12 16V3m-4 4 4-4 4 4M4 16v5h16v-5",
   download: "M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5",

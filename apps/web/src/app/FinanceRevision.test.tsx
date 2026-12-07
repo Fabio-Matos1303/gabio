@@ -216,7 +216,9 @@ describe("simplified finance workspace", () => {
     expect(
       await within(future).findByText("Conta futura sintética"),
     ).toBeVisible();
-    expect(screen.getByLabelText("Mês")).toHaveValue("2026-11");
+    expect(
+      screen.getByRole("button", { name: "Selecionar mês: novembro de 2026" }),
+    ).toBeVisible();
     expect(screen.getByText("Nenhuma conta prevista neste mês.")).toBeVisible();
   });
   it("keeps balance explanations in contextual help instead of permanent modal text", async () => {
